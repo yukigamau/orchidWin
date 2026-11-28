@@ -6,6 +6,7 @@ export import orchidWin_app;
 
 // Win
 export import orchidWin_hinstance;
+export import orchidWin_messageBox;
 export import orchidWin_mutex;
 export import orchidWin_text;
 export import orchidWin_winerror;

@@ -6,7 +6,10 @@ target_sources (orchidWin
 	PUBLIC
 		FILE_SET CXX_MODULES FILES
 			"orchidWin.ixx"
-			"Win/hinstance.ixx" "Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx"
+			# Win
+			"Win/hinstance.ixx" "Win/messageBox.ixx"
+			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx"
+			#
 			"App.ixx"
 )
 
