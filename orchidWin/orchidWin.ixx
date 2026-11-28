@@ -8,3 +8,4 @@ export import orchidWin_app;
 export import orchidWin_hinstance;
 export import orchidWin_mutex;
 export import orchidWin_text;
+export import orchidWin_winerror;

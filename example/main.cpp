@@ -10,28 +10,33 @@ int CALLBACK WinMain(
 {
     Example::MyApp myApp;
 
-    using orchidWin::CreateMutexRes;
+    using orchidWin::WinError;
     auto res = myApp.createMutex(L"Local\\IrisWin.Example.SingleInstance");
 
     switch (res)
     {
-    case CreateMutexRes::SUCCESS:
+    case WinError::success:
         do
         {
         } while (0);
         break;
 
-    case CreateMutexRes::ALREADY_EXISTS:
+    case WinError::already_exists:
         do
         {
         } while (0);
         break;
 
-    case CreateMutexRes::FAILED:
+    case WinError::invalid_handle:
         do
         {
         } while (0);
         break;
+
+    default:
+        do
+        {
+        } while (0);
     }
 
     return 0;

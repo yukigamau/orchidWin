@@ -21,7 +21,7 @@ export namespace orchidWin
 
 #pragma region mutex的处理
 	public:
-		CreateMutexRes createMutex(const std::wstring& name);
+		WinError createMutex(const std::wstring& name);
 #pragma endregion
 
 	};
@@ -32,7 +32,7 @@ orchidWin::App::App()
 {
 }
 
-orchidWin::CreateMutexRes orchidWin::App::createMutex(const std::wstring& name)
+orchidWin::WinError orchidWin::App::createMutex(const std::wstring& name)
 {
 	return nm.create(name);
 }

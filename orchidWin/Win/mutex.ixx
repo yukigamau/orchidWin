@@ -4,15 +4,10 @@ module;
 export module orchidWin_mutex;
 import std;
 
+import orchidWin_winerror;
+
 export namespace orchidWin
 {
-	enum class CreateMutexRes
-	{
-		FAILED = -1L,
-		ALREADY_EXISTS = ERROR_ALREADY_EXISTS,
-		SUCCESS = ERROR_SUCCESS
-	};
-
 	class NamedMutex
 	{
 		std::wstring name;
@@ -22,7 +17,7 @@ export namespace orchidWin
 		~NamedMutex();
 
 	public:
-		CreateMutexRes create(const std::wstring& name)noexcept;
+		WinError create(const std::wstring& name)noexcept;
 	};
 }
 
@@ -32,7 +27,7 @@ orchidWin::NamedMutex::~NamedMutex()
 		CloseHandle(handle);
 }
 
-orchidWin::CreateMutexRes orchidWin::NamedMutex::create(const std::wstring& name)noexcept
+orchidWin::WinError orchidWin::NamedMutex::create(const std::wstring& name)noexcept
 {
 	this->name = name;
 
@@ -42,9 +37,6 @@ orchidWin::CreateMutexRes orchidWin::NamedMutex::create(const std::wstring& name
 		name.c_str()
 	);
 
-	if (handle == nullptr)
-		return CreateMutexRes::FAILED;
-
 	DWORD error = GetLastError();
-	return CreateMutexRes(error);
+	return WinError(error);
 }

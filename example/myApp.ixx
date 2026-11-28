@@ -5,9 +5,11 @@ import std;
 
 export namespace Example
 {
+	using orchidWin::WinError;
+
 	class MyApp :public orchidWin::App
 	{
 	public:
-		auto createMutex(const std::wstring& name) { return App::createMutex(name); }
+		WinError createMutex(const std::wstring& name) { return App::createMutex(name); }
 	};
 }
