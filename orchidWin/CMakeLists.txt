@@ -7,7 +7,7 @@ target_sources (orchidWin
 		FILE_SET CXX_MODULES FILES
 			"orchidWin.ixx"
 			# Win
-			"Win/dialogBoxCommand.ixx"
+			"Win/dialogBoxCommand.ixx" "Win/hd.ixx"
 			"Win/hinstance.ixx" "Win/messageBox.ixx"
 			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx"
 			#

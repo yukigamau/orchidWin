@@ -2,6 +2,7 @@
 
 using orchidWin::DialogBoxCommand, orchidWin::MsgBox, orchidWin::WinError;
 using std::wstring;
+using std::format;
 
 void checkDialogBoxCommand(DialogBoxCommand dbc)
 {
@@ -73,4 +74,15 @@ void checkMutexRes(orchidWin::WinError res)
 			mb.show();
 		} while (0);
 	}
+}
+
+void checkHD(HWND hWnd)
+{
+	using namespace orchidWin;
+
+	int dpi = getDpi(hWnd);
+	wstring title = L"检查高清适配";
+	wstring text = format(L"当前DPI：{}", dpi);
+	MsgBox mb(title, text);
+	mb.show();
 }
