@@ -1,4 +1,4 @@
-module;
+﻿module;
 
 #include <Windows.h>
 
@@ -6,6 +6,8 @@ export module orchidWin_messageBox;
 
 import std;
 using std::wstring;
+import orchidWin_dialogBoxCommand;
+using orchidWin::DialogBoxCommand;
 
 export namespace orchidWin
 {
@@ -19,7 +21,8 @@ export namespace orchidWin
 
 	public:
 		// 默认非阻塞，无父窗口，只有一个确定按钮，无图标
-		MsgBox(const wstring& title, const wstring& text);
+		MsgBox(const wstring& title, const wstring& text)
+			:hWnd{ nullptr }, title{ title }, text{ text }, type{ 0 } { }
 
 	public:
 		void setIconNull() { type = 0; }
@@ -33,19 +36,23 @@ export namespace orchidWin
 		void setIconHand() { type |= MB_ICONHAND; }
 
 	public:
-		int show();
+		void setBtnAbortRetryIgnore() { type |= MB_ABORTRETRYIGNORE; }
+		void setBtnCancelRetryCont() { type |= MB_CANCELTRYCONTINUE; }
+		void setBtnHelp() { type |= MB_HELP; }
+		void setBtnOk() { type |= MB_OK; }
+		void setBtnOkCancel() { type |= MB_OKCANCEL; }
+		void setBtnRetryCancel() { type |= MB_RETRYCANCEL; }
+		void setBtnYesNo() { type |= MB_YESNO; }
+		void setBtnYesNoCancle() { type |= MB_YESNOCANCEL; }
+
+	public:
+		DialogBoxCommand show();
 	};
 }
 
 using orchidWin::MsgBox;
 
-orchidWin::MsgBox::MsgBox(const wstring& title, const wstring& text)
-	:hWnd{ nullptr }, title{ title }, text{ text }, type{ 0 }
+DialogBoxCommand orchidWin::MsgBox::show()
 {
-
-}
-
-int orchidWin::MsgBox::show()
-{
-	return MessageBox(hWnd, text.c_str(), title.c_str(), type);
+	return DialogBoxCommand(MessageBox(hWnd, text.c_str(), title.c_str(), type));
 }

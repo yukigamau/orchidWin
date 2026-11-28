@@ -1,0 +1,76 @@
+#include "check.h"
+
+using orchidWin::DialogBoxCommand, orchidWin::MsgBox, orchidWin::WinError;
+using std::wstring;
+
+void checkDialogBoxCommand(DialogBoxCommand dbc)
+{
+	wstring msgBoxTitle = L"对话框返回值";
+
+	if (dbc == DialogBoxCommand::yes)
+	{
+		MsgBox mb(msgBoxTitle, L"你选择的是IDYES");
+		mb.show();
+	}
+	else if (dbc == DialogBoxCommand::ok)
+	{
+		MsgBox mb(msgBoxTitle, L"你选择的是IDOK");
+		mb.setBtnYesNo();
+		mb.show();
+	}
+	else
+	{
+		MsgBox mb(msgBoxTitle, L"你选择的是其他ID");
+		mb.show();
+	}
+}
+
+void checkMutexRes(orchidWin::WinError res)
+{
+	switch (res)
+	{
+	case WinError::success:
+		do
+		{
+			wstring title = L"创建命名互斥体返回值";
+			wstring text = L"创建命名互斥体成功";
+			MsgBox mb(title, text);
+			mb.setIconInformation();
+			auto res = mb.show();
+			checkDialogBoxCommand(res);
+		} while (0);
+		break;
+
+	case WinError::already_exists:
+		do
+		{
+			wstring title = L"创建命名互斥体返回值";
+			wstring text = L"创建命名互斥体失败，已存在同名命名互斥体体";
+			MsgBox mb(title, text);
+			mb.setIconError();
+			mb.show();
+		} while (0);
+		break;
+
+	case WinError::invalid_handle:
+		do
+		{
+			wstring title = L"创建命名互斥体返回值";
+			wstring text = L"创建命名互斥体失败，命名互斥体不合法，请检查是否有其他类型的资源占用此名";
+			MsgBox mb(title, text);
+			mb.setIconWarning();
+			mb.show();
+		} while (0);
+		break;
+
+	default:
+		do
+		{
+			wstring title = L"创建命名互斥体返回值";
+			wstring text = L"创建命名互斥体失败，出现未知错误";
+			MsgBox mb(title, text);
+			mb.setIconQuestion();
+			mb.show();
+		} while (0);
+	}
+}
