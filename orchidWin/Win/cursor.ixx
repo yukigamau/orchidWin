@@ -37,7 +37,7 @@ export namespace orchidWin
 		static constexpr LPWSTR person		= IDC_PERSON;
 	
 	public:
-		LPCWSTR get()const { return name; }
+		HCURSOR get()const { return HCURSOR(name); }
 		void set(const LPWSTR& name) { this->name = name; }
 	};
 }

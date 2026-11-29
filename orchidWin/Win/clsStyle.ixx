@@ -36,6 +36,6 @@ export namespace orchidWin
 		bool ifHave(UINT style)const { return this->style & style; }
 
 	public:
-		UINT getStyle()const { return style; }
+		UINT get()const { return style; }
 	};
 }
