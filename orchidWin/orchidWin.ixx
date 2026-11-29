@@ -6,9 +6,11 @@ export import orchidWin_app;
 
 // Win
 export import orchidWin_clsStyle;
+export import orchidWin_cursor;
 export import orchidWin_dialogBoxCommand;
 export import orchidWin_hd;
 export import orchidWin_hinstance;
+export import orchidWin_icon;
 export import orchidWin_messageBox;
 export import orchidWin_mutex;
 export import orchidWin_text;

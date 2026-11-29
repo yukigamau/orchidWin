@@ -7,9 +7,9 @@ target_sources (orchidWin
 		FILE_SET CXX_MODULES FILES
 			"orchidWin.ixx"
 			# Win
-			"Win/clsStyle.ixx"
+			"Win/clsStyle.ixx" "Win/cursor.ixx"
 			"Win/dialogBoxCommand.ixx" "Win/hd.ixx"
-			"Win/hinstance.ixx" "Win/messageBox.ixx"
+			"Win/hinstance.ixx" "Win/icon.ixx" "Win/messageBox.ixx"
 			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx" "Win/wnd.ixx"
 			#
 			"App.ixx"
