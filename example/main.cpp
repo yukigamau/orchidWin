@@ -1,12 +1,11 @@
 #include <Windows.h>
+#include "check.h"
 import orchidWin;
 import std;
 import MyApp;
 
-#include "check.h"
-
 using std::wstring;
-using orchidWin::MsgBox;
+using orchidWin::MsgBox, orchidWin::WinError;
 
 int CALLBACK WinMain(
     _In_ HINSTANCE hIns,
@@ -18,7 +17,6 @@ int CALLBACK WinMain(
 
     Example::MyApp myApp;
 
-    using orchidWin::WinError;
     auto res = myApp.createMutex(L"Local\\IrisWin.Example.SingleInstance");
 
     checkMutexRes(res);
