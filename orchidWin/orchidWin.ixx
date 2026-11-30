@@ -5,7 +5,9 @@ export module orchidWin;
 export import orchidWin_app;
 
 // Win
+export import orchidWin_brush;
 export import orchidWin_clsStyle;
+export import orchidWin_color;
 export import orchidWin_cursor;
 export import orchidWin_dialogBoxCommand;
 export import orchidWin_hd;
