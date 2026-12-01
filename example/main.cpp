@@ -5,6 +5,7 @@ import std;
 import MyApp;
 
 using std::wstring;
+using std::format;
 using orchidWin::MsgBox, orchidWin::WinError;
 
 int CALLBACK WinMain(
@@ -14,6 +15,8 @@ int CALLBACK WinMain(
     _In_ int ncmdshow)
 {
     orchidWin::openHD();
+
+    checkCommCtrl();
 
     Example::MyApp myApp;
 

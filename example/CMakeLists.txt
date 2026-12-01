@@ -1,6 +1,6 @@
 cmake_minimum_required (VERSION 3.30)
 
-add_executable (example WIN32 "main.cpp" "check.h" "check.cpp")
+add_executable (example WIN32 "main.cpp" "check.h" "check.cpp" "app.manifest")
 target_sources(example
 	PRIVATE
 		FILE_SET CXX_MODULES FILES

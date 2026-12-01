@@ -1,6 +1,7 @@
 module;
 
 #include <Windows.h>
+#include <CommCtrl.h>
 
 export module orchidWin_wnd;
 
@@ -36,8 +37,89 @@ export namespace orchidWin
 
 	public:
 		WNDCLASS get();
+		wstring getName()const { return className; }
 		ATOM registerRaw();
 		bool registerWithCheck();
+	};
+
+	class Window
+	{
+		DWORD exStyle = 0;
+		wstring clsName;
+		wstring wndName;
+		DWORD style;
+		int x;
+		int y;
+		int width;
+		int height;
+		HWND parent;
+		HMENU menu;
+		HINSTANCE hIns;
+		LPVOID param;
+
+	public:
+		static constexpr DWORD exDlgModalFrame			= WS_EX_DLGMODALFRAME;
+		static constexpr DWORD exNoParentNotify			= WS_EX_NOPARENTNOTIFY;
+		static constexpr DWORD exTopMost				= WS_EX_TOPMOST;
+		static constexpr DWORD exAcceptFiles			= WS_EX_ACCEPTFILES;
+		static constexpr DWORD exTransparent			= WS_EX_TRANSPARENT;
+		static constexpr DWORD exMdiChild				= WS_EX_MDICHILD;
+		static constexpr DWORD exToolWindow				= WS_EX_TOOLWINDOW;
+		static constexpr DWORD exWindowEdge				= WS_EX_WINDOWEDGE;
+		static constexpr DWORD exClientEdge				= WS_EX_CLIENTEDGE;
+		static constexpr DWORD exContextHelp			= WS_EX_CONTEXTHELP;
+		static constexpr DWORD exRight					= WS_EX_RIGHT;
+		static constexpr DWORD exLeft					= WS_EX_LEFT;
+		static constexpr DWORD exRTLReading				= WS_EX_RTLREADING;
+		static constexpr DWORD exLTRReading				= WS_EX_LTRREADING;
+		static constexpr DWORD exLeftScrollBar			= WS_EX_LEFTSCROLLBAR;
+		static constexpr DWORD exRightScrollBar			= WS_EX_RIGHTSCROLLBAR;
+		static constexpr DWORD exControlParent			= WS_EX_CONTROLPARENT;
+		static constexpr DWORD exStaticEdge				= WS_EX_STATICEDGE;
+		static constexpr DWORD exAppWindow				= WS_EX_APPWINDOW;
+		static constexpr DWORD exOverLappedWindow		= WS_EX_OVERLAPPEDWINDOW;
+		static constexpr DWORD exPaletteWindow			= WS_EX_PALETTEWINDOW;
+		static constexpr DWORD exLayered				= WS_EX_LAYERED;
+		static constexpr DWORD exNoInheritLayout		= WS_EX_NOINHERITLAYOUT;
+		static constexpr DWORD exNoRedirectionBitmap	= WS_EX_NOREDIRECTIONBITMAP;
+		static constexpr DWORD exLayoutRTL				= WS_EX_LAYOUTRTL;
+		static constexpr DWORD exComposited				= WS_EX_COMPOSITED;
+		static constexpr DWORD exNoActivate				= WS_EX_NOACTIVATE;
+
+	public:
+		wstring clsButton = L"Button";
+		wstring clsComboBox = L"ComboBox";
+		wstring clsEdit = L"Edit";
+		wstring clsListBox = L"ListBox";
+		wstring clsMdiClient = L"MDIClient";
+		wstring clsScrollBar = L"ScrollBar";
+		wstring clsStatic = L"Static";
+		wstring clsAnimate = L"ANIMATE_CLASS";
+	public:
+		static constexpr DWORD wsOverLapped		= WS_OVERLAPPED;
+		static constexpr DWORD wsPopup			= WS_POPUP;
+		static constexpr DWORD wsChild			= WS_CHILD;
+		static constexpr DWORD wsMinimize		= WS_MINIMIZE;
+		static constexpr DWORD wsVisible		= WS_VISIBLE;
+		static constexpr DWORD wsDisabled		= WS_DISABLED;
+		static constexpr DWORD wsClipSiblings	= WS_CLIPSIBLINGS;
+		static constexpr DWORD wsClipChildren	= WS_CLIPCHILDREN;
+		static constexpr DWORD wsMaximize		= WS_MAXIMIZE;
+		static constexpr DWORD wsCaption		= WS_CAPTION;
+		static constexpr DWORD wsBorder			= WS_BORDER;
+		static constexpr DWORD wsDlgFrame		= WS_DLGFRAME;
+		static constexpr DWORD wsVScroll		= WS_VSCROLL;
+		static constexpr DWORD wsHScroll		= WS_HSCROLL;
+		static constexpr DWORD wsSysMenu		= WS_SYSMENU;
+		static constexpr DWORD wsThickFrame		= WS_THICKFRAME;
+		static constexpr DWORD wsGroup			= WS_GROUP;
+		static constexpr DWORD wsTabStop		= WS_TABSTOP;
+		static constexpr DWORD wsMinimizeBox	= WS_MINIMIZEBOX;
+		static constexpr DWORD wsMaximizeBox	= WS_MAXIMIZEBOX;
+		static constexpr DWORD wsTiled			= WS_TILED;
+		static constexpr DWORD wsIconic			= WS_ICONIC;
+		static constexpr DWORD wsSizeBox		= WS_SIZEBOX;
+		static constexpr DWORD wsTiledWindow	= WS_TILEDWINDOW;
 	};
 }
 

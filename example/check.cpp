@@ -1,8 +1,26 @@
 #include "check.h"
 
-using orchidWin::DialogBoxCommand, orchidWin::MsgBox, orchidWin::WinError;
+import orchidWin;
+
+using orchidWin::CommCtrlCode, orchidWin::DialogBoxCommand, orchidWin::MsgBox, orchidWin::WinError;
+using orchidWin::enableCommCtrl;
 using std::wstring;
 using std::format;
+
+void checkCommCtrl()
+{
+	if (enableCommCtrl(CommCtrlCode::standard))
+	{
+		MsgBox mb(L"启用现代控件", L"成功，但是实际上CommCtrlCode::standard往往由清单文件自动开启");
+		mb.show();
+	}
+	else
+	{
+		DWORD err = GetLastError();
+		MsgBox mb(L"启用现代控件", format(L"启用失败，错误代码：{}", err));
+		mb.show();
+	}
+}
 
 void checkDialogBoxCommand(DialogBoxCommand dbc)
 {

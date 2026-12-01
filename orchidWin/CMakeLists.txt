@@ -7,13 +7,14 @@ target_sources (orchidWin
 		FILE_SET CXX_MODULES FILES
 			"orchidWin.ixx"
 			# Win
-			"Win/clsStyle.ixx" "Win/cursor.ixx"
+			"Win/brush.ixx" 
+			"Win/clsStyle.ixx" "Win/color.ixx" "Win/commCtrl.ixx" "Win/cursor.ixx"
 			"Win/dialogBoxCommand.ixx" "Win/hd.ixx"
 			"Win/hinstance.ixx" "Win/icon.ixx" "Win/messageBox.ixx"
 			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx" "Win/wnd.ixx"
 			#
 			"App.ixx"
- "Win/brush.ixx" "Win/color.ixx")
+)
 
 target_compile_definitions (orchidWin PRIVATE UNICODE _UNICODE)
 target_compile_features (orchidWin PRIVATE cxx_std_23)
