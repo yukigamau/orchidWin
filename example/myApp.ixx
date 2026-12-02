@@ -1,15 +1,21 @@
 import orchidWin;
+import std;
 
 export module MyApp;
-import std;
+
+using orchidWin::WinError, orchidWin::WndCls;
 
 export namespace Example
 {
-	using orchidWin::WinError;
-
 	class MyApp :public orchidWin::App
 	{
+		//WndCls homeCls;
+
 	public:
 		WinError createMutex(const std::wstring& name) { return App::createMutex(name); }
+
+	public:
+		//LRESULT homeProc(HWND hWnd,UINT )
 	};
 }
+

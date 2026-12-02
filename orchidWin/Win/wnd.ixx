@@ -42,6 +42,8 @@ export namespace orchidWin
 		bool registerWithCheck();
 	};
 
+	// 在Win32编程中，Window不一定是窗口，也可以是一个控件
+	// 或者说Win32中，所见多为窗口
 	class Window
 	{
 		DWORD exStyle = 0;
@@ -87,14 +89,35 @@ export namespace orchidWin
 		static constexpr DWORD exNoActivate				= WS_EX_NOACTIVATE;
 
 	public:
-		wstring clsButton = L"Button";
-		wstring clsComboBox = L"ComboBox";
-		wstring clsEdit = L"Edit";
-		wstring clsListBox = L"ListBox";
-		wstring clsMdiClient = L"MDIClient";
-		wstring clsScrollBar = L"ScrollBar";
-		wstring clsStatic = L"Static";
-		wstring clsAnimate = L"ANIMATE_CLASS";
+		static constexpr wchar_t clsButton[]		= WC_BUTTON;
+		static constexpr wchar_t clsComboBox[]		= WC_COMBOBOX;
+		static constexpr wchar_t clsEdit[]			= WC_EDIT;
+		static constexpr wchar_t clsListBox[]		= WC_LISTBOX;
+		static constexpr wchar_t clsMdiClient[]		= L"MDIClient";
+		static constexpr wchar_t clsScrollBar[]		= WC_SCROLLBAR;
+		static constexpr wchar_t clsStatic[]		= WC_STATIC;
+
+		static constexpr wchar_t clscAnimate[]		= ANIMATE_CLASS;
+		static constexpr wchar_t clscDateTimePick[]	= DATETIMEPICK_CLASS;
+		static constexpr wchar_t clscHotKey[]		= HOTKEY_CLASS;
+		static constexpr wchar_t clscLink[]			= WC_LINK;
+		static constexpr wchar_t clscMonthCal[]		= MONTHCAL_CLASS;
+		static constexpr wchar_t clscProgress[]		= PROGRESS_CLASS;
+		static constexpr wchar_t clscRebarName[]	= REBARCLASSNAME;
+		static constexpr wchar_t clscStatusName[]	= STATUSCLASSNAME;
+		static constexpr wchar_t clscToolBarName[]	= TOOLBARCLASSNAME;
+		// 随 ICC_BAR_CLASSES、ICC_TAB_CLASSES 等标志一起被自动注册
+		static constexpr wchar_t clscToolTips[]		= TOOLTIPS_CLASS;
+		static constexpr wchar_t clscTrackBar[]		= TRACKBAR_CLASS;
+		static constexpr wchar_t clscUpDown[]		= UPDOWN_CLASS;
+		// 由 ICC_LISTVIEW_CLASSES 一并注册
+		static constexpr wchar_t clscHeader[]		= WC_HEADER;
+		static constexpr wchar_t clscListView[]		= WC_LISTVIEW;
+		static constexpr wchar_t clscTabCtrl[]		= WC_TABCONTROL;
+		static constexpr wchar_t clscTreeView[]		= WC_TREEVIEW;
+		static constexpr wchar_t clscIPAddr[]		= WC_IPADDRESS;
+		static constexpr wchar_t clscPageScroller[] = WC_PAGESCROLLER;
+
 	public:
 		static constexpr DWORD wsOverLapped		= WS_OVERLAPPED;
 		static constexpr DWORD wsPopup			= WS_POPUP;
