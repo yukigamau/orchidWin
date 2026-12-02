@@ -139,6 +139,7 @@ export namespace orchidWin
 
 	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
+	// 默认为一个OVERLAPPEDWINDOW，默认大小、默认位置
 	class Wnd
 	{
 		DWORD exStyle = 0;
@@ -163,7 +164,43 @@ export namespace orchidWin
 		HWND create();
 
 	public:
-		HWND getHWnd()const { return hWnd; }
+		void setExStyle(DWORD exStyle) { this->exStyle = exStyle; }
+		void setclsName(const wstring& clsName) { this->clsName = clsName; }
+		void setWndName(const wstring& wndName) { this->wndName = wndName; }
+		void setStyle(DWORD style) { this->style = style; }
+		void setX(int x) { this->x = x; }
+		void setY(int y) { this->y = y; }
+		void setPos(POINT pos) { x = pos.x, y = pos.y; }
+		void setWidth(int width) { this->width = width; }
+		void setHeight(int height) { this->height = height; }
+		void setSize(SIZE size) { width = size.cx, height = size.cy; }
+		void setParent(HWND parent) { this->parent = parent; }
+		void setMenu(HMENU menu) { this->menu = menu; }
+		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
+		void setParam(LPVOID param) { this->param = param; }
+		void setHWnd(HWND hWnd) { this->hWnd = hWnd; }
+
+		void addExStyle(DWORD add) { exStyle |= add; }
+		void addStyle(DWORD add) { style |= add; }
+
+		void removeExStye(DWORD remove) { exStyle &= (~remove); }
+		void removeStyle(DWORD remove) { style &= (~remove); }
+
+		auto getExStyle()const { return exStyle; }
+		auto getClsName()const { return clsName; }
+		auto getWndName()const { return wndName; }
+		auto getStyle()const { return style; }
+		auto getX()const { return x; }
+		auto getY()const { return y; }
+		auto getPos()const { return POINT{ x,y }; }
+		auto getWidth()const { return width; }
+		auto getHeight()const { return height; }
+		auto getSizes()const { return SIZE{ width,height }; }
+		auto getParent()const { return parent; }
+		auto getMenu()const { return menu; }
+		auto getHIns()const { return hIns; }
+		auto getParam()const { return param; }
+		auto getHWnd()const { return hWnd; }
 	};
 }
 
