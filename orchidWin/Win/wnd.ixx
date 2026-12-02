@@ -42,111 +42,132 @@ export namespace orchidWin
 		bool registerWithCheck();
 	};
 
-	// 在Win32编程中，Window不一定是窗口，也可以是一个控件
+	namespace wndClsCtrl
+	{
+		constexpr wchar_t button[]			= WC_BUTTON;
+		constexpr wchar_t comboBox[]		= WC_COMBOBOX;
+		constexpr wchar_t edit[]			= WC_EDIT;
+		constexpr wchar_t listBox[]			= WC_LISTBOX;
+		constexpr wchar_t mdiClient[]		= L"MDIClient";
+		constexpr wchar_t scrollBar[]		= WC_SCROLLBAR;
+		constexpr wchar_t static_[]			= WC_STATIC;
+
+		constexpr wchar_t cAnimate[]		= ANIMATE_CLASS;
+		constexpr wchar_t cDateTimePick[]	= DATETIMEPICK_CLASS;
+		constexpr wchar_t cHotKey[]			= HOTKEY_CLASS;
+		constexpr wchar_t cLink[]			= WC_LINK;
+		constexpr wchar_t cMonthCal[]		= MONTHCAL_CLASS;
+		constexpr wchar_t cProgress[]		= PROGRESS_CLASS;
+		constexpr wchar_t cRebarName[]		= REBARCLASSNAME;
+		constexpr wchar_t cStatusName[]		= STATUSCLASSNAME;
+		constexpr wchar_t cToolBarName[]	= TOOLBARCLASSNAME;
+		// 随 ICC_BAR_CLASSES、ICC_TAB_CLASSES 等标志一起被自动注册
+		constexpr wchar_t cToolTips[]		= TOOLTIPS_CLASS;
+		constexpr wchar_t cTrackBar[]		= TRACKBAR_CLASS;
+		constexpr wchar_t cUpDown[]			= UPDOWN_CLASS;
+		// 由 ICC_LISTVIEW_CLASSES 一并注册
+		constexpr wchar_t cHeader[]			= WC_HEADER;
+		constexpr wchar_t cListView[]		= WC_LISTVIEW;
+		constexpr wchar_t cTabCtrl[]		= WC_TABCONTROL;
+		constexpr wchar_t cTreeView[]		= WC_TREEVIEW;
+		constexpr wchar_t cIPAddr[]			= WC_IPADDRESS;
+		constexpr wchar_t cPageScroller[]	= WC_PAGESCROLLER;
+	}
+
+	enum class WndClsWnd : DWORD
+	{
+		overLapped		= WS_OVERLAPPED,
+		popup			= WS_POPUP,
+		child			= WS_CHILD,
+		minimize		= WS_MINIMIZE,
+		visible			= WS_VISIBLE,
+		disabled		= WS_DISABLED,
+		clipSiblings	= WS_CLIPSIBLINGS,
+		clipChildren	= WS_CLIPCHILDREN,
+		maximize		= WS_MAXIMIZE,
+		caption			= WS_CAPTION,
+		border			= WS_BORDER,
+		dlgFrame		= WS_DLGFRAME,
+		vScroll			= WS_VSCROLL,
+		hScroll			= WS_HSCROLL,
+		sysMenu			= WS_SYSMENU,
+		thickFrame		= WS_THICKFRAME,
+		group			= WS_GROUP,
+		tabStop			= WS_TABSTOP,
+		minBox			= WS_MINIMIZEBOX,
+		maxBox			= WS_MAXIMIZEBOX,
+		tiled			= WS_TILED,
+		iconic			= WS_ICONIC,
+		sizeBox			= WS_SIZEBOX,
+		tiledWin		= WS_TILEDWINDOW,
+
+		overLappedWin	= WS_OVERLAPPEDWINDOW,
+		popupWin		= WS_POPUPWINDOW,
+		childWin		= WS_CHILDWINDOW,
+	};
+
+	enum class WndExStyle :DWORD
+	{
+		dlgModalFrame		= WS_EX_DLGMODALFRAME,
+		noParentNotify		= WS_EX_NOPARENTNOTIFY,
+		topMost				= WS_EX_TOPMOST,
+		acceptFiles			= WS_EX_ACCEPTFILES,
+		transparent			= WS_EX_TRANSPARENT,
+		mdiChild			= WS_EX_MDICHILD,
+		toolWindow			= WS_EX_TOOLWINDOW,
+		windowEdge			= WS_EX_WINDOWEDGE,
+		clientEdge			= WS_EX_CLIENTEDGE,
+		contextHelp			= WS_EX_CONTEXTHELP,
+		right				= WS_EX_RIGHT,
+		left				= WS_EX_LEFT,
+		rTLReading			= WS_EX_RTLREADING,
+		lTRReading			= WS_EX_LTRREADING,
+		leftScrollBar		= WS_EX_LEFTSCROLLBAR,
+		rightScrollBar		= WS_EX_RIGHTSCROLLBAR,
+		controlParent		= WS_EX_CONTROLPARENT,
+		staticEdge			= WS_EX_STATICEDGE,
+		appWindow			= WS_EX_APPWINDOW,
+		overLappedWindow	= WS_EX_OVERLAPPEDWINDOW,
+		paletteWindow		= WS_EX_PALETTEWINDOW,
+		layered				= WS_EX_LAYERED,
+		noInheritLayout		= WS_EX_NOINHERITLAYOUT,
+		noRedirectionBitmap	= WS_EX_NOREDIRECTIONBITMAP,
+		layoutRTL			= WS_EX_LAYOUTRTL,
+		composited			= WS_EX_COMPOSITED,
+		noActivate			= WS_EX_NOACTIVATE,
+	};
+
+	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
-	class Window
+	class Wnd
 	{
 		DWORD exStyle = 0;
 		wstring clsName;
 		wstring wndName;
-		DWORD style;
-		int x;
-		int y;
-		int width;
-		int height;
-		HWND parent;
-		HMENU menu;
+		DWORD style = (DWORD)WndClsWnd::overLappedWin;
+		int x = CW_USEDEFAULT;
+		int y = CW_USEDEFAULT;
+		int width = CW_USEDEFAULT;
+		int height = CW_USEDEFAULT;
+		HWND parent = nullptr;
+		HMENU menu = nullptr;
 		HINSTANCE hIns;
-		LPVOID param;
+		LPVOID param = nullptr;
+
+		HWND hWnd = nullptr;
 
 	public:
-		static constexpr DWORD exDlgModalFrame			= WS_EX_DLGMODALFRAME;
-		static constexpr DWORD exNoParentNotify			= WS_EX_NOPARENTNOTIFY;
-		static constexpr DWORD exTopMost				= WS_EX_TOPMOST;
-		static constexpr DWORD exAcceptFiles			= WS_EX_ACCEPTFILES;
-		static constexpr DWORD exTransparent			= WS_EX_TRANSPARENT;
-		static constexpr DWORD exMdiChild				= WS_EX_MDICHILD;
-		static constexpr DWORD exToolWindow				= WS_EX_TOOLWINDOW;
-		static constexpr DWORD exWindowEdge				= WS_EX_WINDOWEDGE;
-		static constexpr DWORD exClientEdge				= WS_EX_CLIENTEDGE;
-		static constexpr DWORD exContextHelp			= WS_EX_CONTEXTHELP;
-		static constexpr DWORD exRight					= WS_EX_RIGHT;
-		static constexpr DWORD exLeft					= WS_EX_LEFT;
-		static constexpr DWORD exRTLReading				= WS_EX_RTLREADING;
-		static constexpr DWORD exLTRReading				= WS_EX_LTRREADING;
-		static constexpr DWORD exLeftScrollBar			= WS_EX_LEFTSCROLLBAR;
-		static constexpr DWORD exRightScrollBar			= WS_EX_RIGHTSCROLLBAR;
-		static constexpr DWORD exControlParent			= WS_EX_CONTROLPARENT;
-		static constexpr DWORD exStaticEdge				= WS_EX_STATICEDGE;
-		static constexpr DWORD exAppWindow				= WS_EX_APPWINDOW;
-		static constexpr DWORD exOverLappedWindow		= WS_EX_OVERLAPPEDWINDOW;
-		static constexpr DWORD exPaletteWindow			= WS_EX_PALETTEWINDOW;
-		static constexpr DWORD exLayered				= WS_EX_LAYERED;
-		static constexpr DWORD exNoInheritLayout		= WS_EX_NOINHERITLAYOUT;
-		static constexpr DWORD exNoRedirectionBitmap	= WS_EX_NOREDIRECTIONBITMAP;
-		static constexpr DWORD exLayoutRTL				= WS_EX_LAYOUTRTL;
-		static constexpr DWORD exComposited				= WS_EX_COMPOSITED;
-		static constexpr DWORD exNoActivate				= WS_EX_NOACTIVATE;
+		Wnd(HINSTANCE hIns) :hIns{ hIns } {}
 
 	public:
-		static constexpr wchar_t clsButton[]		= WC_BUTTON;
-		static constexpr wchar_t clsComboBox[]		= WC_COMBOBOX;
-		static constexpr wchar_t clsEdit[]			= WC_EDIT;
-		static constexpr wchar_t clsListBox[]		= WC_LISTBOX;
-		static constexpr wchar_t clsMdiClient[]		= L"MDIClient";
-		static constexpr wchar_t clsScrollBar[]		= WC_SCROLLBAR;
-		static constexpr wchar_t clsStatic[]		= WC_STATIC;
-
-		static constexpr wchar_t clscAnimate[]		= ANIMATE_CLASS;
-		static constexpr wchar_t clscDateTimePick[]	= DATETIMEPICK_CLASS;
-		static constexpr wchar_t clscHotKey[]		= HOTKEY_CLASS;
-		static constexpr wchar_t clscLink[]			= WC_LINK;
-		static constexpr wchar_t clscMonthCal[]		= MONTHCAL_CLASS;
-		static constexpr wchar_t clscProgress[]		= PROGRESS_CLASS;
-		static constexpr wchar_t clscRebarName[]	= REBARCLASSNAME;
-		static constexpr wchar_t clscStatusName[]	= STATUSCLASSNAME;
-		static constexpr wchar_t clscToolBarName[]	= TOOLBARCLASSNAME;
-		// 随 ICC_BAR_CLASSES、ICC_TAB_CLASSES 等标志一起被自动注册
-		static constexpr wchar_t clscToolTips[]		= TOOLTIPS_CLASS;
-		static constexpr wchar_t clscTrackBar[]		= TRACKBAR_CLASS;
-		static constexpr wchar_t clscUpDown[]		= UPDOWN_CLASS;
-		// 由 ICC_LISTVIEW_CLASSES 一并注册
-		static constexpr wchar_t clscHeader[]		= WC_HEADER;
-		static constexpr wchar_t clscListView[]		= WC_LISTVIEW;
-		static constexpr wchar_t clscTabCtrl[]		= WC_TABCONTROL;
-		static constexpr wchar_t clscTreeView[]		= WC_TREEVIEW;
-		static constexpr wchar_t clscIPAddr[]		= WC_IPADDRESS;
-		static constexpr wchar_t clscPageScroller[] = WC_PAGESCROLLER;
+		HWND create();
 
 	public:
-		static constexpr DWORD wsOverLapped		= WS_OVERLAPPED;
-		static constexpr DWORD wsPopup			= WS_POPUP;
-		static constexpr DWORD wsChild			= WS_CHILD;
-		static constexpr DWORD wsMinimize		= WS_MINIMIZE;
-		static constexpr DWORD wsVisible		= WS_VISIBLE;
-		static constexpr DWORD wsDisabled		= WS_DISABLED;
-		static constexpr DWORD wsClipSiblings	= WS_CLIPSIBLINGS;
-		static constexpr DWORD wsClipChildren	= WS_CLIPCHILDREN;
-		static constexpr DWORD wsMaximize		= WS_MAXIMIZE;
-		static constexpr DWORD wsCaption		= WS_CAPTION;
-		static constexpr DWORD wsBorder			= WS_BORDER;
-		static constexpr DWORD wsDlgFrame		= WS_DLGFRAME;
-		static constexpr DWORD wsVScroll		= WS_VSCROLL;
-		static constexpr DWORD wsHScroll		= WS_HSCROLL;
-		static constexpr DWORD wsSysMenu		= WS_SYSMENU;
-		static constexpr DWORD wsThickFrame		= WS_THICKFRAME;
-		static constexpr DWORD wsGroup			= WS_GROUP;
-		static constexpr DWORD wsTabStop		= WS_TABSTOP;
-		static constexpr DWORD wsMinimizeBox	= WS_MINIMIZEBOX;
-		static constexpr DWORD wsMaximizeBox	= WS_MAXIMIZEBOX;
-		static constexpr DWORD wsTiled			= WS_TILED;
-		static constexpr DWORD wsIconic			= WS_ICONIC;
-		static constexpr DWORD wsSizeBox		= WS_SIZEBOX;
-		static constexpr DWORD wsTiledWindow	= WS_TILEDWINDOW;
+		HWND getHWnd()const { return hWnd; }
 	};
 }
 
-using orchidWin::WndCls;
+using orchidWin::Wnd, orchidWin::WndCls;
 
 WndCls::WndCls(WNDPROC lpfnWndProc)
 	:style{ ClsStyle::vRedraw | ClsStyle::hRedraw | ClsStyle::dblClks }, lpfnWndProc{ lpfnWndProc },
@@ -196,4 +217,11 @@ bool orchidWin::WndCls::registerWithCheck()
 	mb.show();
 
 	return false;
+}
+
+HWND Wnd::create()
+{
+	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
+		x, y, width, height, parent, menu, hIns, param);
+	return hWnd;
 }
