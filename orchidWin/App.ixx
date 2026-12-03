@@ -24,15 +24,38 @@ export namespace orchidWin
 		WinError createMutex(const std::wstring& name);
 #pragma endregion
 
+	public:
+		void messageLoop();
+
+		// App入口
+		int run();
 	};
 }
 
-orchidWin::App::App()
+using orchidWin::App, orchidWin::WinError;
+
+App::App()
 	:hIns{ getHIns() }
 {
 }
 
-orchidWin::WinError orchidWin::App::createMutex(const std::wstring& name)
+WinError App::createMutex(const std::wstring& name)
 {
 	return nm.create(name);
+}
+
+void App::messageLoop()
+{
+	MSG msg;
+	while (GetMessage(&msg, nullptr, 0, 0))
+	{
+		TranslateMessage(&msg);
+		DispatchMessage(&msg);
+	}
+}
+
+int App::run()
+{
+	messageLoop();
+	return 0;
 }

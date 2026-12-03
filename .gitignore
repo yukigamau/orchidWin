@@ -1,5 +1,7 @@
 .vs/
-out/
+out/*
 
 *.idb
 *.pdb
+
+orchidStd/*

@@ -1,9 +1,9 @@
-module;
+﻿module;
 
 #include <Windows.h>
 #include <CommCtrl.h>
 
-export module orchidWin_wnd;
+export module orchidWin.wnd;
 
 import std;
 import orchidWin_brush;
@@ -12,9 +12,11 @@ import orchidWin_cursor;
 import orchidWin_hinstance;
 import orchidWin_icon;
 import orchidWin_messageBox;
+import orchidWin.wndProc;
+
 using std::wstring;
 using std::format;
-using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::MsgBox, orchidWin::StockBrush;
+using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::MsgBox, orchidWin::StockBrush, orchidWin::WndProc;
 using orchidWin::getHIns;
 
 export namespace orchidWin
@@ -23,7 +25,7 @@ export namespace orchidWin
 	class WndCls
 	{
 		ClsStyle style;
-		WNDPROC lpfnWndProc;
+		WndProc lpfnWndProc;
 		int cbClsExtra;
 		int cbWndExtra;
 		Icon icon;
@@ -33,7 +35,7 @@ export namespace orchidWin
 		wstring className;
 
 	public:
-		WndCls(WNDPROC lpfnWndProc);
+		WndCls(WndProc lpfnWndProc);
 
 	public:
 		WNDCLASS get();
@@ -137,31 +139,55 @@ export namespace orchidWin
 		noActivate			= WS_EX_NOACTIVATE,
 	};
 
+	enum class CmdShow
+	{
+		hide = SW_HIDE,
+		showNormal = SW_SHOWNORMAL,
+		normal = SW_NORMAL,
+		showMin = SW_SHOWMINIMIZED,
+		showMax = SW_SHOWMAXIMIZED,
+		max = SW_MAX,
+		showNoActivate = SW_SHOWNOACTIVATE,
+		show = SW_SHOW,
+		min = SW_MINIMIZE,
+		showMinNoActive = SW_SHOWMINNOACTIVE,
+		showNA = SW_SHOWNA,
+		restore = SW_RESTORE,
+		showDefault = SW_SHOWDEFAULT,
+		forceMin = SW_FORCEMINIMIZE,
+	};
+
 	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
 	// 默认为一个OVERLAPPEDWINDOW，默认大小、默认位置
 	class Wnd
 	{
+	protected:
 		DWORD exStyle = 0;
 		wstring clsName;
 		wstring wndName;
 		DWORD style = (DWORD)WndClsWnd::overLappedWin;
-		int x = CW_USEDEFAULT;
-		int y = CW_USEDEFAULT;
-		int width = CW_USEDEFAULT;
-		int height = CW_USEDEFAULT;
+		int x = cwUseDefault;
+		int y = cwUseDefault;
+		int width = cwUseDefault;
+		int height = cwUseDefault;
 		HWND parent = nullptr;
 		HMENU menu = nullptr;
 		HINSTANCE hIns;
-		LPVOID param = nullptr;
+		LPVOID param = this;
 
 		HWND hWnd = nullptr;
+
+	public:
+		static constexpr int cwUseDefault = CW_USEDEFAULT;
 
 	public:
 		Wnd(HINSTANCE hIns) :hIns{ hIns } {}
 
 	public:
 		HWND create();
+		bool show(CmdShow cs)noexcept { return ShowWindow(hWnd, (int)cs); }
+		bool show(int nCmdShow)noexcept { return ShowWindow(hWnd, nCmdShow); }
 
 	public:
 		void setExStyle(DWORD exStyle) { this->exStyle = exStyle; }
@@ -201,12 +227,18 @@ export namespace orchidWin
 		auto getHIns()const { return hIns; }
 		auto getParam()const { return param; }
 		auto getHWnd()const { return hWnd; }
+
+	public:
+		static LRESULT proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+
+	public:
+		LRESULT onCreate(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	};
 }
 
 using orchidWin::Wnd, orchidWin::WndCls;
 
-WndCls::WndCls(WNDPROC lpfnWndProc)
+WndCls::WndCls(WndProc lpfnWndProc)
 	:style{ ClsStyle::vRedraw | ClsStyle::hRedraw | ClsStyle::dblClks }, lpfnWndProc{ lpfnWndProc },
 	cbClsExtra{ 0 }, cbWndExtra{ 0 }, icon{ L"" }, hbrBackground{ StockBrush::white() }
 {
@@ -258,7 +290,50 @@ bool orchidWin::WndCls::registerWithCheck()
 
 HWND Wnd::create()
 {
-	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
+	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
+	CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
 		x, y, width, height, parent, menu, hIns, param);
 	return hWnd;
+}
+
+Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
+{
+	Wnd* self = nullptr;
+
+	// WM_NCCREATE是第一个能拿到 CREATESTRUCT 中 lpCreateParams 的消息。
+	if (uMsg == WM_NCCREATE)
+	{
+		// 创建阶段：从 CREATESTRUCT 拿到 this，存进窗口用户数据
+		auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+		self = static_cast<Wnd*>(cs->lpCreateParams);
+		SetWindowLongPtrW(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+
+		// 这里的hWnd要比CreateWindowEx更早
+		self->setHWnd(hWnd);
+	}
+	else
+	{
+		// 后续消息：从窗口用户数据取回 this
+		self = reinterpret_cast<Wnd*>(GetWindowLongPtrW(hWnd, GWLP_USERDATA));
+	}
+
+	return self;
+}
+
+LRESULT orchidWin::Wnd::proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	Wnd* self = getSelf(hWnd, uMsg, lParam);
+
+	switch (uMsg)
+	{
+	case WM_CREATE:
+		return self->onCreate(hWnd, uMsg, wParam, lParam);
+
+	case WM_DESTROY:
+		PostQuitMessage(0);
+		break;
+
+	default:
+		return DefWindowProc(hWnd, uMsg, wParam, lParam);
+	}
 }
