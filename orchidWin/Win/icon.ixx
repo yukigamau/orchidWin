@@ -17,7 +17,7 @@ export namespace orchidWin
 		wstring name;
 
 	public:
-		Icon(const wstring& name) :name{ name } {}
+		Icon(const wstring& name = L"") :name{name} {}
 
 	public:
 		HICON get() { return LoadIcon(getHIns(), name.c_str()); }

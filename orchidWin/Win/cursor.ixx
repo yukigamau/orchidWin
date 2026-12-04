@@ -2,7 +2,7 @@ module;
 
 #include <Windows.h>
 
-export module orchidWin_cursor;
+export module orchidWin.cursor;
 
 import std;
 using std::wstring;

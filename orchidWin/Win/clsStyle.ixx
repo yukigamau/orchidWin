@@ -26,7 +26,7 @@ export namespace orchidWin
 		static constexpr UINT dropShadow		= CS_DROPSHADOW;
 
 	public:
-		ClsStyle(UINT style) :style{ style } {}
+		ClsStyle(UINT style = vRedraw | hRedraw | dblClks) :style{ style } {}
 
 	public:
 		void setStyle(UINT set) { style = set; }

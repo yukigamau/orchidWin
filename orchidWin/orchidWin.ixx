@@ -9,7 +9,7 @@ export import orchidWin_brush;
 export import orchidWin_clsStyle;
 export import orchidWin_color;
 export import orchidWin_commCtrl;
-export import orchidWin_cursor;
+export import orchidWin.cursor;
 export import orchidWin_dialogBoxCommand;
 export import orchidWin_hd;
 export import orchidWin_hinstance;
