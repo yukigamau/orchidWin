@@ -15,7 +15,7 @@ import orchidWin_messageBox;
 import orchidWin.wndMsg;
 import orchidWin.wndProc;
 
-using std::wstring;
+using std::unique_ptr, std::vector, std::wstring;
 using std::format;
 using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
@@ -161,24 +161,49 @@ export namespace orchidWin
 		forceMin = SW_FORCEMINIMIZE,
 	};
 
-	// 用于Wnd包裹
-	class Layout;
+	// 布局
+	class Layout
+	{
+	protected:
+		vector<unique_ptr<Layout>> items;
+		int x = 0;
+		int y = 0;
+		int width = 0;
+		int height = 0;
+
+	public:
+		virtual ~Layout() = default;
+
+	public:
+		void setX(int x) { this->x = x; }
+		void setY(int y) { this->y = y; }
+		void setPos(POINT pos) { x = pos.x, y = pos.y; }
+		void setWidth(int width) { this->width = width; }
+		void setHeight(int height) { this->height = height; }
+		void setSize(SIZE size) { width = size.cx, height = size.cy; }
+
+		auto getX()const { return x; }
+		auto getY()const { return y; }
+		auto getPos()const { return POINT{ x,y }; }
+		auto getWidth()const { return width; }
+		auto getHeight()const { return height; }
+		auto getSizes()const { return SIZE{ width,height }; }
+
+	public:
+		virtual HWND create();
+	};
 
 	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
 	// 默认为一个OVERLAPPEDWINDOW，默认大小、默认位置
 	// 如果程序员要求修改某一个消息的默认处理方式，可以继承后覆盖
-	class Wnd
+	class Wnd : public Layout
 	{
 	protected:
 		DWORD exStyle = 0;
 		wstring clsName;
 		wstring wndName;
 		DWORD style = (DWORD)WndClsWnd::overLappedWin;
-		int x = cwUseDefault;
-		int y = cwUseDefault;
-		int width = cwUseDefault;
-		int height = cwUseDefault;
 		HWND parent = nullptr;
 		HMENU menu = nullptr;
 		HINSTANCE hIns;
@@ -190,24 +215,19 @@ export namespace orchidWin
 		static constexpr int cwUseDefault = CW_USEDEFAULT;
 
 	public:
-		Wnd(HINSTANCE hIns) :hIns{ hIns } {}
+		Wnd(HINSTANCE hIns) :hIns{ hIns } { x = y = width = height = cwUseDefault; }
+		virtual ~Wnd() = default;
 
 	public:
-		HWND create();
-		bool show(CmdShow cs)noexcept { return ShowWindow(hWnd, (int)cs); }
-		bool show(int nCmdShow)noexcept { return ShowWindow(hWnd, nCmdShow); }
+		HWND create()override;
+		bool show(CmdShow cs) const noexcept { return ShowWindow(hWnd, (int)cs); }
+		bool show(int nCmdShow) const noexcept { return ShowWindow(hWnd, nCmdShow); }
 
 	public:
 		void setExStyle(DWORD exStyle) { this->exStyle = exStyle; }
 		void setclsName(const wstring& clsName) { this->clsName = clsName; }
 		void setWndName(const wstring& wndName) { this->wndName = wndName; }
 		void setStyle(DWORD style) { this->style = style; }
-		void setX(int x) { this->x = x; }
-		void setY(int y) { this->y = y; }
-		void setPos(POINT pos) { x = pos.x, y = pos.y; }
-		void setWidth(int width) { this->width = width; }
-		void setHeight(int height) { this->height = height; }
-		void setSize(SIZE size) { width = size.cx, height = size.cy; }
 		void setParent(HWND parent) { this->parent = parent; }
 		void setMenu(HMENU menu) { this->menu = menu; }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
@@ -224,12 +244,6 @@ export namespace orchidWin
 		auto getClsName()const { return clsName; }
 		auto getWndName()const { return wndName; }
 		auto getStyle()const { return style; }
-		auto getX()const { return x; }
-		auto getY()const { return y; }
-		auto getPos()const { return POINT{ x,y }; }
-		auto getWidth()const { return width; }
-		auto getHeight()const { return height; }
-		auto getSizes()const { return SIZE{ width,height }; }
 		auto getParent()const { return parent; }
 		auto getMenu()const { return menu; }
 		auto getHIns()const { return hIns; }
@@ -247,7 +261,7 @@ export namespace orchidWin
 	};
 }
 
-using orchidWin::Wnd, orchidWin::WndCls;
+using orchidWin::Layout, orchidWin::Wnd, orchidWin::WndCls;
 
 WndCls::WndCls(WndProc lpfnWndProc)
 	:style{ ClsStyle::vRedraw | ClsStyle::hRedraw | ClsStyle::dblClks }, lpfnWndProc{ lpfnWndProc },
@@ -297,6 +311,16 @@ bool orchidWin::WndCls::registerWithCheck()
 	mb.show();
 
 	return false;
+}
+
+HWND Layout::create()
+{
+	for (auto& a : items)
+	{
+		a->create();
+	}
+
+	return nullptr; // 非CreateWindow所创，没有
 }
 
 HWND Wnd::create()
