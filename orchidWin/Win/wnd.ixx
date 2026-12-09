@@ -11,13 +11,14 @@ import orchidWin_clsStyle;
 import orchidWin.cursor;
 import orchidWin_hinstance;
 import orchidWin_icon;
-import orchidWin_messageBox;
+import orchidWin.layout;
+import orchidWin.msgBox;
 import orchidWin.wndMsg;
 import orchidWin.wndProc;
 
 using std::pair, std::unique_ptr, std::unordered_map, std::vector, std::wstring;
 using std::format, std::invoke;
-using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::MsgBox, orchidWin::StockBrush;
+using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
 using orchidWin::getHIns;
 
@@ -161,38 +162,6 @@ export namespace orchidWin
 		forceMin = SW_FORCEMINIMIZE,
 	};
 
-	// 布局
-	class Layout
-	{
-	protected:
-		vector<unique_ptr<Layout>> items;
-		int x = 0;
-		int y = 0;
-		int width = 0;
-		int height = 0;
-		
-	public:
-		virtual ~Layout() = default;
-
-	public:
-		void setX(int x) { this->x = x; }
-		void setY(int y) { this->y = y; }
-		void setPos(POINT pos) { x = pos.x, y = pos.y; }
-		void setWidth(int width) { this->width = width; }
-		void setHeight(int height) { this->height = height; }
-		void setSize(SIZE size) { width = size.cx, height = size.cy; }
-
-		auto getX()const { return x; }
-		auto getY()const { return y; }
-		auto getPos()const { return POINT{ x,y }; }
-		auto getWidth()const { return width; }
-		auto getHeight()const { return height; }
-		auto getSizes()const { return SIZE{ width,height }; }
-
-	public:
-		virtual HWND create();
-	};
-
 	using CmdWithCode = std::uint64_t;
 	CmdWithCode makeCmdWithCode(int id, int code)noexcept
 	{
@@ -236,9 +205,6 @@ export namespace orchidWin
 		// 根据控件ID进行绑定
 		unordered_map<CmdWithCode, HandlerCommand> commandSlots;
 		unordered_map<CmdWithCode, HandlerNotify> notifySlots;
-
-	public:
-		static constexpr int cwUseDefault = CW_USEDEFAULT;
 
 	public:
 		Wnd(HINSTANCE hIns);
@@ -342,20 +308,10 @@ bool orchidWin::WndCls::registerWithCheck()
 	return false;
 }
 
-HWND Layout::create()
-{
-	for (auto& a : items)
-	{
-		a->create();
-	}
-
-	return nullptr; // 非CreateWindow所创，没有
-}
-
 Wnd::Wnd(HINSTANCE hIns)
 	:hIns{ hIns }
 {
-	x = y = width = height = cwUseDefault;
+	setDesired(SIZE{ cwUseDefault,cwUseDefault });
 
 	// 初始消息的绑定
 	on(WndMsg::destroy, &Wnd::onDestroy);
@@ -367,7 +323,7 @@ HWND Wnd::create()
 {
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
 	CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
-		x, y, width, height, parent, menu, hIns, param);
+		cwUseDefault, cwUseDefault, desired.cx, desired.cy, parent, menu, hIns, param);
 	return hWnd;
 }
 

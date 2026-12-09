@@ -10,7 +10,7 @@ target_sources (orchidWin
 			"Win/brush.ixx" 
 			"Win/clsStyle.ixx" "Win/color.ixx" "Win/commCtrl.ixx" "Win/cursor.ixx"
 			"Win/dialogBoxCommand.ixx" "Win/hd.ixx"
-			"Win/hinstance.ixx" "Win/icon.ixx" "Win/messageBox.ixx"
+			"Win/hinstance.ixx" "Win/icon.ixx" "Win/msgBox.ixx"
 			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx" "Win/wnd.ixx"
 			#
 			"App.ixx"

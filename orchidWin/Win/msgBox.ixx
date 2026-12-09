@@ -2,7 +2,7 @@
 
 #include <Windows.h>
 
-export module orchidWin_messageBox;
+export module orchidWin.msgBox;
 
 import std;
 using std::wstring;
