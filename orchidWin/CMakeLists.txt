@@ -14,7 +14,7 @@ target_sources (orchidWin
 			"Win/mutex.ixx" "Win/text.ixx" "Win/winerror.ixx" "Win/wnd.ixx"
 			#
 			"App.ixx"
- "Win/wndProc.ixx" "Win/wndMsg.ixx" "Win/font.ixx")
+ "Win/wndProc.ixx" "Win/wndMsg.ixx" "Win/font.ixx" "Win/layout.ixx")
 
 target_compile_definitions (orchidWin PRIVATE UNICODE _UNICODE)
 target_compile_features (orchidWin PRIVATE cxx_std_23)
