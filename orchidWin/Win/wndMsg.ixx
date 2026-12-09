@@ -334,4 +334,26 @@ export namespace orchidWin
 
 		user = WM_USER,
 	};
+
+	LRESULT onDefault(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		return DefWindowProc(hWnd, uMsg, wParam, lParam);
+	}
+
+	namespace command
+	{
+		enum class Button
+		{
+			clicked = BN_CLICKED,
+			paint = BN_PAINT,
+			hilite = BN_HILITE,
+			unhilite = BN_UNHILITE,
+			disable = BN_DISABLE,
+			dblClk = BN_DBLCLK,
+			pushed = BN_PUSHED,
+			unpushed = BN_UNPUSHED,
+			setFocus = BN_SETFOCUS,
+			killFocus = BN_KILLFOCUS,
+		};
+	}
 }

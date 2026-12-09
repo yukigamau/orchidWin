@@ -15,8 +15,8 @@ import orchidWin_messageBox;
 import orchidWin.wndMsg;
 import orchidWin.wndProc;
 
-using std::unique_ptr, std::vector, std::wstring;
-using std::format;
+using std::pair, std::unique_ptr, std::unordered_map, std::vector, std::wstring;
+using std::format, std::invoke;
 using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
 using orchidWin::getHIns;
@@ -170,7 +170,7 @@ export namespace orchidWin
 		int y = 0;
 		int width = 0;
 		int height = 0;
-
+		
 	public:
 		virtual ~Layout() = default;
 
@@ -199,6 +199,11 @@ export namespace orchidWin
 	// 如果程序员要求修改某一个消息的默认处理方式，可以继承后覆盖
 	class Wnd : public Layout
 	{
+	public:
+		using Handler = LRESULT(Wnd::*)(HWND, UINT, WPARAM, LPARAM);
+		using HandlerCommand = LRESULT(Wnd::*)();
+		using HandlerNotify = LRESULT(Wnd::*)(LPARAM);
+
 	protected:
 		DWORD exStyle = 0;
 		wstring clsName;
@@ -210,12 +215,22 @@ export namespace orchidWin
 		LPVOID param = this;
 
 		HWND hWnd = nullptr;
+		int id = 0;
+
+	protected:
+		// 消息槽不使用WndMsg，以应对用户自定义的消息
+		// 或者对付相同取值的消息
+		unordered_map<UINT, Handler> slots;
+
+		// 根据控件ID进行绑定
+		unordered_map<pair<int, int>, HandlerCommand> commandSlots;
+		unordered_map<pair<int, int>, HandlerNotify> notifySlots;
 
 	public:
 		static constexpr int cwUseDefault = CW_USEDEFAULT;
 
 	public:
-		Wnd(HINSTANCE hIns) :hIns{ hIns } { x = y = width = height = cwUseDefault; }
+		Wnd(HINSTANCE hIns);
 		virtual ~Wnd() = default;
 
 	public:
@@ -251,13 +266,16 @@ export namespace orchidWin
 		auto getHWnd()const { return hWnd; }
 
 	public:
-		LRESULT onDefault(HWND hWnd,UINT uMsg,WPARAM wParam, LPARAM lParam)const
-		{
-			return DefWindowProc(hWnd, uMsg, wParam, lParam);
-		}
+		LRESULT route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+		bool on(UINT uMsg, Handler handler, bool force = false);
+		bool on(WndMsg wm, Handler handler, bool force = false);
+		bool on(int id, int code, HandlerCommand handler, bool force = false);
+		bool on(int id, command::Button code, HandlerCommand handler, bool force = false);
+		bool on(int id, int code, HandlerNotify handler, bool force = false);
 
-		LRESULT onCreate(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-		LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)const { PostQuitMessage(0); return 0; }
+		// 防止子类有重写
+		virtual LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) { PostQuitMessage(0); return 0; }
+		virtual LRESULT onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	};
 }
 
@@ -323,12 +341,103 @@ HWND Layout::create()
 	return nullptr; // 非CreateWindow所创，没有
 }
 
+Wnd::Wnd(HINSTANCE hIns)
+	:hIns{ hIns }
+{
+	x = y = width = height = cwUseDefault;
+
+	// 初始消息的绑定
+	on(WndMsg::destroy, onDestroy);
+}
+
 HWND Wnd::create()
 {
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
 	CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
 		x, y, width, height, parent, menu, hIns, param);
 	return hWnd;
+}
+
+LRESULT Wnd::route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	auto find = slots.find(uMsg);
+	if (find != slots.end())
+		return (this->*(find->second))(hWnd, uMsg, wParam, lParam);
+	else
+		return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+}
+
+bool orchidWin::Wnd::on(UINT uMsg, Handler handler, bool force)
+{
+	auto [it, inserted] = slots.try_emplace(uMsg, handler);
+	if (inserted)
+		return true;
+
+	if (force)
+	{
+		it->second = handler;
+		return true;
+	}
+	else
+		return false;
+}
+bool orchidWin::Wnd::on(WndMsg wm, Handler handler, bool force)
+{
+	return on(UINT(wm), handler, force);
+}
+
+bool orchidWin::Wnd::on(int id, int code, HandlerCommand handler, bool force)
+{
+	auto [it, inserted] = commandSlots.try_emplace({ id,code }, handler);
+	if (inserted)
+		return true;
+
+	if (force)
+	{
+		it->second = handler;
+		return true;
+	}
+	else
+		return false;
+}
+bool orchidWin::Wnd::on(int id, command::Button code, HandlerCommand handler, bool force)
+{
+	return on(id, (int)code, handler, force);
+}
+
+bool orchidWin::Wnd::on(int id, int code, HandlerNotify handler, bool force)
+{
+	auto [it, inserted] = notifySlots.try_emplace({ id,code }, handler);
+	if (inserted)
+		return true;
+
+	if (force)
+	{
+		it->second = handler;
+		return true;
+	}
+	else
+		return false;
+}
+
+LRESULT orchidWin::Wnd::onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	HWND hCtrl = (HWND)lParam;
+	int id = LOWORD(wParam);
+	int code = HIWORD(wParam);
+
+	if(hCtrl)
+	{
+		auto find = commandSlots.find({ id,code });
+		if (find != commandSlots.end())
+			return (this->*(find->second))();
+		else
+			return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+	}
+	else // 菜单
+	{
+		// TODO: 菜单
+	}
 }
 
 Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
@@ -358,16 +467,9 @@ Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
 LRESULT orchidWin::proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	Wnd* self = getSelf(hWnd, uMsg, lParam);
-
-	switch (WndMsg(uMsg))
-	{
-	case WndMsg::create:
-		return self->onCreate(hWnd, uMsg, wParam, lParam);
-
-	case WndMsg::destroy:
-		return self->onDestroy(hWnd, uMsg, wParam, lParam);
-
-	default:
-		return self->onDefault(hWnd, uMsg, wParam, lParam);
-	}
+	
+	if (self)
+		return self->route(hWnd, uMsg, wParam, lParam);
+	else
+		return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
 }
