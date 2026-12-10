@@ -18,9 +18,10 @@ import orchidWin.wndProc;
 
 using std::pair, std::unique_ptr, std::unordered_map, std::vector, std::wstring;
 using std::format, std::invoke;
-using orchidWin::ClsStyle, orchidWin::Cursor, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
+using orchidWin::ClsStyle, orchidWin::CmdWithCode;
+using orchidWin::Cursor, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
-using orchidWin::getHIns;
+using orchidWin::getHIns, orchidWin::makeCmdWithCode;
 
 export namespace orchidWin
 {
@@ -162,16 +163,6 @@ export namespace orchidWin
 		forceMin = SW_FORCEMINIMIZE,
 	};
 
-	using CmdWithCode = std::uint64_t;
-	CmdWithCode makeCmdWithCode(int id, int code)noexcept
-	{
-		return (std::uint64_t(id) << 32) | std::uint64_t(code);
-	}
-	CmdWithCode makeCmdWithCode(int id, UINT code)noexcept
-	{
-		return (std::uint64_t(id) << 32) | std::uint64_t(code);
-	}
-
 	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
 	// 默认为一个OVERLAPPEDWINDOW，默认大小、默认位置
@@ -189,7 +180,6 @@ export namespace orchidWin
 		wstring clsName;
 		wstring wndName;
 		DWORD style = (DWORD)WndClsWnd::overLappedWin;
-		HWND parent = nullptr;
 		HMENU menu = nullptr;
 		HINSTANCE hIns;
 		LPVOID param = this;
@@ -208,10 +198,11 @@ export namespace orchidWin
 
 	public:
 		Wnd(HINSTANCE hIns);
+		Wnd(HINSTANCE hIns, POINT pos) :hIns{ hIns } { this->pos = pos; }
 		virtual ~Wnd() = default;
 
 	public:
-		HWND create()override;
+		HWND create(HWND parent)override;
 		bool show(CmdShow cs) const noexcept { return ShowWindow(hWnd, (int)cs); }
 		bool show(int nCmdShow) const noexcept { return ShowWindow(hWnd, nCmdShow); }
 
@@ -220,7 +211,6 @@ export namespace orchidWin
 		void setclsName(const wstring& clsName) { this->clsName = clsName; }
 		void setWndName(const wstring& wndName) { this->wndName = wndName; }
 		void setStyle(DWORD style) { this->style = style; }
-		void setParent(HWND parent) { this->parent = parent; }
 		void setMenu(HMENU menu) { this->menu = menu; }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
 		void setParam(LPVOID param) { this->param = param; }
@@ -236,13 +226,18 @@ export namespace orchidWin
 		auto getClsName()const { return clsName; }
 		auto getWndName()const { return wndName; }
 		auto getStyle()const { return style; }
-		auto getParent()const { return parent; }
 		auto getMenu()const { return menu; }
 		auto getHIns()const { return hIns; }
 		auto getParam()const { return param; }
 		auto getHWnd()const { return hWnd; }
 
 	public:
+		/* 布局 */
+		SIZE sizeHint(SIZE available)const override;
+		RECT arrangeSelf(RECT finalRect)override;
+
+	public:
+		/* 消息 */
 		LRESULT route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		bool on(UINT uMsg, Handler handler, bool force = false);
 		bool on(WndMsg wm, Handler handler, bool force = false);
@@ -250,7 +245,6 @@ export namespace orchidWin
 		bool on(int id, command::Button code, HandlerCommand handler, bool force = false);
 		bool on(int id, UINT code, HandlerNotify handler, bool force = false);
 
-		LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) { PostQuitMessage(0); return 0; }
 		LRESULT onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		LRESULT onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lParam);
 	};
@@ -314,18 +308,70 @@ Wnd::Wnd(HINSTANCE hIns)
 	setDesired(SIZE{ cwUseDefault,cwUseDefault });
 
 	// 初始消息的绑定
-	on(WndMsg::destroy, &Wnd::onDestroy);
 	on(WndMsg::command, &Wnd::onCommand);
 	on(WndMsg::notify, &Wnd::onNotify);
 }
 
-HWND Wnd::create()
+HWND Wnd::create(HWND parent)
 {
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
-	CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
-		cwUseDefault, cwUseDefault, desired.cx, desired.cy, parent, menu, hIns, param);
+	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
+		pos.x, pos.y, desired.cx, desired.cy, parent, menu, hIns, param);
+	if (!hWnd)
+		return nullptr;
+
+	Layout::create(hWnd);
+
+	RECT rc{};
+	if (GetClientRect(hWnd, &rc))
+	{
+		measure({ rc.right,rc.bottom });
+		if (getAutoLayout())
+			arrangeTable(deflate(rc, padding));
+	}
+
 	return hWnd;
 }
+
+#pragma region 布局
+
+SIZE orchidWin::Wnd::sizeHint(SIZE available) const
+{
+	// 已经创建则使用当前窗口尺寸
+	if (hWnd)
+	{
+		RECT rc{};
+		if (GetWindowRect(hWnd, &rc))
+			return { rc.right - rc.left,rc.bottom - rc.top };
+	}
+
+	// 还没创建，用创建前指定的尺寸（cwUseDefault是一个负数，不可用）
+	if (desired.cx > 0 && desired.cy > 0)
+		return desired;
+
+	// 最后兜底
+	return { 0,0 };
+}
+
+RECT orchidWin::Wnd::arrangeSelf(RECT finalRect)
+{
+	frame = finalRect;
+	if (hWnd)
+		SetWindowPos(hWnd, nullptr, finalRect.left, finalRect.top,
+			finalRect.right - finalRect.left,
+			finalRect.bottom - finalRect.top,
+			SWP_NOZORDER | SWP_NOACTIVATE);
+
+	RECT rc{};
+	if (hWnd && GetClientRect(hWnd, &rc))
+		return deflate(rc, padding);
+	else
+		return { 0,0,0,0 };
+}
+
+/* 布局 */
+#pragma endregion
+
 
 LRESULT Wnd::route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -404,7 +450,7 @@ LRESULT orchidWin::Wnd::onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 	int id = LOWORD(wParam);
 	int code = HIWORD(wParam);
 
-	if(hCtrl)
+	if(hCtrl) // 普通控件
 	{
 		auto find = commandSlots.find(makeCmdWithCode(id, code));
 		if (find != commandSlots.end())

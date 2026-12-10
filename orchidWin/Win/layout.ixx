@@ -19,45 +19,87 @@ export namespace orchidWin
 		int bottom = 0;
 	};
 
+	// 收缩
+	RECT deflate(RECT r, const Thick& t)noexcept
+	{
+		return RECT
+		{
+			r.left + t.left,
+			r.top + t.top,
+			r.right - t.right,
+			r.bottom - t.bottom
+		};
+	}
+
 	class Layout
 	{
 	protected:
-		vector<unique_ptr<Layout>> items;
+		// 控件生命周期由控件的创建者处理
+		vector<vector<Layout*>> items;
 		Thick margin;	// 外边距
 		Thick padding;	// 内边距
 		RECT frame{};	// 最终内容框
 		SIZE desired{};	// measure 的结果
+		int gap = 0;
+
+		bool autoLayout = true;
+
+		// 非自动布局时用
+		POINT pos{};
 
 	public:
 		virtual ~Layout() = default;
 
 	public:
-		void pushBack(unique_ptr<Layout> item) { items.push_back(move(item)); }
+		// Layout* vec
+		void pushBack(vector<Layout*> item) { items.push_back(item); }
 		void popBack() { items.pop_back(); }
 		auto& operator[](size_t idx) { return items[idx]; }
-		void insert(size_t idx, unique_ptr<Layout> item) { items.insert(items.begin() + idx, move(item)); }
+		void insert(size_t idx, vector<Layout*> item) { items.insert(items.begin() + idx, item); }
+		void insert(size_t row, size_t col, Layout* item);
+		void erase(size_t row) { items.erase(items.begin() + row); }
+		void erase(size_t row, size_t col) { items[row].erase(items[row].begin() + col); }
 		auto begin() { return items.begin(); }
 		auto begin()const { return items.begin(); }
 		auto end() { return items.end(); }
 		auto end()const { return items.end(); }
 		auto& front() { return items.front(); }
 		auto& back() { return items.back(); }
-		auto size()const { return items.size(); }
+		auto rowSize()const { return items.size(); }
+		int colSize()const;
 
 	public:
 		void setMargin(const Thick& margin)noexcept { this->margin = margin; }
 		void setPadding(const Thick& padding)noexcept { this->padding = padding; }
 		void setFrame(const RECT& frame)noexcept { this->frame = frame; }
-		void setDesired(const SIZE& size)noexcept { this->desired = desired; }
+		void setDesired(const SIZE& size)noexcept { this->desired = size; }
+		void setAutoLayout(bool style)noexcept { this->autoLayout = style; }
+		void setGap(int gap)noexcept { this->gap = gap; }
+		void setPos(POINT pos)noexcept { this->pos = pos; }
+		void setX(int x)noexcept { pos.x = x; }
+		void setY(int y)noexcept { pos.y = y; }
 
 	public:
 		Thick getMargin()const { return margin; }
 		Thick getPadding()const { return padding; }
 		RECT getFrame()const { return frame; }
 		SIZE getDesired()const { return desired; }
+		bool getAutoLayout()const { return autoLayout; }
+		int getGap()const { return gap; }
+		POINT getPos()const { return pos; }
+		int getX()const { return pos.x; }
+		int getY()const { return pos.y; }
 
 	public:
-		virtual HWND create();
+		virtual SIZE sizeHint(SIZE available)const { return { 0,0 }; }
+		SIZE measureFree(SIZE available);
+		SIZE measureTable(SIZE available);
+		virtual SIZE measure(SIZE available);
+		void arrangeFree();
+		void arrangeTable(RECT content);
+		virtual RECT arrangeSelf(RECT finalRect);
+		virtual void arrange(RECT finalRect);
+		virtual HWND create(HWND parent);
 	};
 
 	constexpr int cwUseDefault = CW_USEDEFAULT;
@@ -65,7 +107,233 @@ export namespace orchidWin
 
 using orchidWin::Layout;
 
-HWND Layout::create()
+inline void orchidWin::Layout::insert(size_t row, size_t col, Layout* item)
 {
+	items[row].insert(items[row].begin() + col, item);
+}
+
+int orchidWin::Layout::colSize() const
+{
+	int max = 0;
+	for (auto& a : items)
+	{
+		int size = a.size();
+		if (size > max)
+			max = size;
+	}
+	return max;
+}
+
+SIZE orchidWin::Layout::measureFree(SIZE available)
+{
+	int w = 0, h = 0;
+	for(auto&r:items)
+		for (auto& it : r)
+		{
+			if (!it)
+				continue;
+
+			const Thick m = it->getMargin();
+			const SIZE cs = it->measure(available);
+			w = max(w, int(cs.cx) + m.left + m.right);
+			h = max(h, int(cs.cy) + m.top + m.bottom);
+		}
+
+	return { w,h };
+}
+
+SIZE orchidWin::Layout::measureTable(SIZE available)
+{
+	const size_t R = rowSize();
+	const size_t C = colSize();
+	
+	if (R == 0 || C == 0)
+		return{ 0,0 };
+
+	vector<int> colW(C, 0), rowH(R, 0);
+
+	for (size_t r = 0; r < R; r++)
+	{
+		for (size_t c = 0; c < items[r].size(); c++)
+		{
+			auto& it = items[r][c];
+			if (!it)
+				continue;
+
+			const Thick m = it->getMargin();
+			const SIZE cs = it->measure(available);
+
+			colW[c] = max(colW[c], int(cs.cx) + m.left + m.right);
+			rowH[r] = max(rowH[r], int(cs.cy) + m.top + m.bottom);
+		}
+	}
+
+	int w = 0, h = 0;
+	for (int cw : colW)
+		w += cw;
+	for (int rh : rowH)
+		h += rh;
+	w += gap * int(C - 1);
+	h += gap * int(R - 1);
+
+	return { w,h };
+}
+
+SIZE orchidWin::Layout::measure(SIZE available)
+{
+	const SIZE inner
+	{
+		int(available.cx) - padding.left - padding.right,
+		int(available.cy) - padding.top - padding.bottom
+	};
+
+	SIZE content;
+	if (items.empty())
+		content = sizeHint(inner);		// 叶子
+	else if (autoLayout)
+		content = measureTable(inner);	// 自动表布局
+	else
+		content = measureFree(inner);	// 手动模式，只量，不排
+
+	desired =
+	{
+		content.cx + padding.left + padding.right,
+		content.cy + padding.top + padding.bottom
+	};
+
+	return desired;
+}
+
+void orchidWin::Layout::arrangeFree()
+{
+	for (auto& row : items)
+	{
+		for(auto&it:row)
+			if (it)
+			{
+				RECT r
+				{
+					it->getX(),
+					it->getY(),
+					it->getX() + it->desired.cx,
+					it->getY() + it->desired.cy
+				};
+				it->arrange(r);
+			}
+	}
+}
+
+void orchidWin::Layout::arrangeTable(RECT content)
+{
+	const size_t R = items.size();
+	const size_t C = colSize();
+	if (R == 0 || C == 0)
+		return;
+
+	vector<int> colW(C, 0), rowH(R, 0);
+
+	// 用meausre存下来的desired定轨道
+	for (size_t r = 0; r < R; r++)
+	{
+		for (size_t c = 0; c < items[r].size(); c++)
+		{
+			auto& it = items[r][c];
+			if (!it)
+				continue;
+
+			const Thick m = it->getMargin();
+			colW[c] = max(colW[c], int(it->getDesired().cx) + m.left + m.right);
+			rowH[r] = max(rowH[r], int(it->getDesired().cy) + m.top + m.bottom);
+		}
+	}
+
+	// 列按自然宽度比例分摊多余宽度
+	int baseSum = 0;
+	for (int cw : colW)
+		baseSum += cw;
+
+	const int naturalW = baseSum + gap * int(C - 1);
+	const int extra = content.right - content.left - naturalW;
+
+	if (extra > 0 && baseSum > 0)
+	{
+		int assigned = 0;
+		for (size_t c = 0; c < C; c++)
+		{
+			if (colW[c] == 0)
+				continue;
+
+			const int add = int(extra * colW[c] / baseSum);
+			colW[c] += add;
+			assigned += add;
+		}
+
+		// 余数补到最后一个非空空列
+		for (size_t c = C; c-- > 0;)
+			if (colW[c] > 0)
+			{
+				colW[c] += extra - assigned;
+				break;
+			}
+	}
+
+	// 前缀坐标
+	vector<int> colX(C), rowY(R);
+
+	int x = content.left;
+	for (size_t c = 0; c < C; c++)
+	{
+		colX[c] = x;
+		x += colW[c] + gap;
+	}
+
+	int y = content.top;
+	for (size_t r = 0; r < R; r++)
+	{
+		rowY[r] = y;
+		y += rowH[r] + gap;
+	}
+
+	// 摆
+	for (size_t r = 0; r < R; r++)
+	{
+		for (size_t c = 0; c < items[r].size(); c++)
+		{
+			auto& it = items[r][c];
+			if (!it)
+				continue;
+
+			RECT cell
+			{
+				colX[c],rowY[r],
+				colX[c] + colW[c],rowY[r] + rowH[r]
+			};
+
+			it->arrange(deflate(cell, it->getMargin()));
+		}
+	}
+}
+
+RECT orchidWin::Layout::arrangeSelf(RECT finalRect)
+{
+	frame = finalRect;
+	return deflate(frame, padding);
+}
+
+void orchidWin::Layout::arrange(RECT finalRect)
+{
+	const RECT content = arrangeSelf(finalRect);
+	if (autoLayout)
+		arrangeTable(content);
+	else
+		arrangeFree();
+}
+
+HWND Layout::create(HWND parent)
+{
+	for (auto& it : items)
+		for (auto& item : it)
+			if (item)
+				item->create(parent);
 	return nullptr;
 }

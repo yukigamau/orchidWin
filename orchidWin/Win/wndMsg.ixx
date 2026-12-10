@@ -4,6 +4,10 @@ module;
 
 export module orchidWin.wndMsg;
 
+import std;
+
+using std::uint32_t, std::uint64_t;
+
 export namespace orchidWin
 {
 	enum class WndMsg
@@ -355,5 +359,15 @@ export namespace orchidWin
 			setFocus = BN_SETFOCUS,
 			killFocus = BN_KILLFOCUS,
 		};
+	}
+
+	using CmdWithCode = std::uint64_t;
+	CmdWithCode makeCmdWithCode(int id, int code)noexcept
+	{
+		return (std::uint64_t(id) << 32) | std::uint32_t(code);
+	}
+	CmdWithCode makeCmdWithCode(int id, UINT code)noexcept
+	{
+		return (std::uint64_t(id) << 32) | std::uint64_t(code);
 	}
 }
