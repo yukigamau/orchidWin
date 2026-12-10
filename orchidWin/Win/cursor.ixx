@@ -13,6 +13,7 @@ export namespace orchidWin
 	{
 		LPWSTR name;
 		HINSTANCE hIns;
+		HCURSOR hCur = nullptr;
 
 	public:
 		Cursor(const LPWSTR& name = IDC_ARROW, HINSTANCE hIns = nullptr) :name{ name }, hIns{ hIns } {};
@@ -38,8 +39,8 @@ export namespace orchidWin
 		static constexpr LPWSTR person		= IDC_PERSON;
 	
 	public:
-		HCURSOR get()const { return LoadCursor(hIns, name); }
-		void set(const LPWSTR& name) { this->name = name; }
+		HCURSOR get();
+		void set(const LPWSTR& name) { this->name = name; hCur = LoadCursor(hIns, name); }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
 		void set(const LPWSTR& name, HINSTANCE hIns);
 	};
@@ -47,8 +48,16 @@ export namespace orchidWin
 
 using orchidWin::Cursor;
 
+HCURSOR orchidWin::Cursor::get()
+{
+	if (hCur)
+		return hCur;
+	else
+		return hCur = LoadCursor(hIns, name);
+}
+
 void Cursor::set(const LPWSTR& name, HINSTANCE hIns)
 {
-	set(name);
 	setHIns(hIns);
+	set(name);
 }
