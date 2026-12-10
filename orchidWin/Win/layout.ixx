@@ -6,7 +6,7 @@ export module orchidWin.layout;
 
 import std;
 
-using std::unique_ptr, std::vector;
+using std::shared_ptr, std::vector;
 using std::move;
 
 export namespace orchidWin
@@ -35,7 +35,7 @@ export namespace orchidWin
 	{
 	protected:
 		// 控件生命周期由控件的创建者处理
-		vector<vector<Layout*>> items;
+		vector<vector<shared_ptr<Layout>>> items;
 		Thick margin;	// 外边距
 		Thick padding;	// 内边距
 		RECT frame{};	// 最终内容框
@@ -52,11 +52,11 @@ export namespace orchidWin
 
 	public:
 		// Layout* vec
-		void pushBack(vector<Layout*> item) { items.push_back(item); }
+		void pushBack(vector<shared_ptr<Layout>> item) { items.push_back(item); }
 		void popBack() { items.pop_back(); }
 		auto& operator[](size_t idx) { return items[idx]; }
-		void insert(size_t idx, vector<Layout*> item) { items.insert(items.begin() + idx, item); }
-		void insert(size_t row, size_t col, Layout* item);
+		void insert(size_t idx, vector<shared_ptr<Layout>> item) { items.insert(items.begin() + idx, item); }
+		void insert(size_t row, size_t col, shared_ptr<Layout> item);
 		void erase(size_t row) { items.erase(items.begin() + row); }
 		void erase(size_t row, size_t col) { items[row].erase(items[row].begin() + col); }
 		auto begin() { return items.begin(); }
@@ -107,7 +107,7 @@ export namespace orchidWin
 
 using orchidWin::Layout;
 
-inline void orchidWin::Layout::insert(size_t row, size_t col, Layout* item)
+inline void orchidWin::Layout::insert(size_t row, size_t col, shared_ptr<Layout> item)
 {
 	items[row].insert(items[row].begin() + col, item);
 }

@@ -6,7 +6,7 @@
 export module orchidWin.wnd;
 
 import std;
-import orchidWin_brush;
+import orchidWin.brush;
 import orchidWin_clsStyle;
 import orchidWin.cursor;
 import orchidWin_hinstance;
@@ -36,16 +36,16 @@ export namespace orchidWin
 		int cbWndExtra = 0;
 		Icon icon;
 		Cursor cursor;
-		HBRUSH hbrBackground;
+		HBRUSH hbrBackground = StockBrush::white();
 		wstring menuName;
-		wstring className;
+		wstring clsName;
 
 	public:
-		WndCls(WndProc lpfnWndProc = proc);
+		WndCls(const wstring& name, WndProc lpfnWndProc = proc);
 
 	public:
 		WNDCLASS get();
-		wstring getName()const { return className; }
+		wstring getName()const { return clsName; }
 		ATOM registerRaw();
 		bool registerWithCheck();
 	};
@@ -197,8 +197,9 @@ export namespace orchidWin
 		unordered_map<CmdWithCode, HandlerNotify> notifySlots;
 
 	public:
-		Wnd(HINSTANCE hIns);
-		Wnd(HINSTANCE hIns, POINT pos) :hIns{ hIns } { this->pos = pos; }
+		Wnd(HINSTANCE hIns, const wstring& clsName);
+		Wnd(HINSTANCE hIns, const wstring& clsName, POINT pos);
+		Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos);
 		virtual ~Wnd() = default;
 
 	public:
@@ -246,22 +247,26 @@ export namespace orchidWin
 		bool on(int id, UINT code, HandlerNotify handler, bool force = false);
 
 		LRESULT onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-		LRESULT onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lParam);
+		// 只有顶层窗口可以用
+		LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) { PostQuitMessage(0); return 0; }
+		LRESULT onNotify(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+
+		void initRoute();
+		void setDestroyPostQuit() { on(WndMsg::destroy, &Wnd::onDestroy, true); }
 	};
 }
 
 using orchidWin::Layout, orchidWin::Wnd, orchidWin::WndCls;
 
-WndCls::WndCls(WndProc lpfnWndProc)
-	:style{ ClsStyle::vRedraw | ClsStyle::hRedraw | ClsStyle::dblClks }, lpfnWndProc{ lpfnWndProc },
-	cbClsExtra{ 0 }, cbWndExtra{ 0 }, icon{ L"" }, hbrBackground{ StockBrush::white() }
+WndCls::WndCls(const wstring& name, WndProc lpfnWndProc)
+	:clsName{ name }, lpfnWndProc{ lpfnWndProc }
 {
 
 }
 
 WNDCLASS orchidWin::WndCls::get()
 {
-	WNDCLASS wc;
+	WNDCLASS wc{};
 	wc.style = style.get();
 	wc.lpfnWndProc = lpfnWndProc;
 	wc.cbClsExtra = cbClsExtra;
@@ -270,8 +275,13 @@ WNDCLASS orchidWin::WndCls::get()
 	wc.hIcon = icon.get();
 	wc.hCursor = cursor.get();
 	wc.hbrBackground = hbrBackground;
-	wc.lpszMenuName = menuName.c_str();
-	wc.lpszClassName = className.c_str();
+
+	if (menuName.size() && menuName[0] != L'\0')
+		wc.lpszMenuName = menuName.c_str();
+	else
+		wc.lpszMenuName = nullptr;
+
+	wc.lpszClassName = clsName.c_str();
 
 	return wc;
 }
@@ -282,34 +292,75 @@ ATOM orchidWin::WndCls::registerRaw()
 	return RegisterClass(&wc);
 }
 
-bool orchidWin::WndCls::registerWithCheck()
+// 一个简单的处理
+static void debugRegisterCheck(const WNDCLASS& wc, const wstring& clsName)
 {
-	ATOM res = registerRaw();
-	if (res)
-		return true;
-
 	DWORD err = GetLastError();
 	wstring errText = L"There is an error found by orchidWin library.\n";
 	errText += format(L"Error code: {}\n", err);
 	errText += L"Where: orchidWin::WndCls::registerWithCheck()\n";
-	errText += format(L"className: {}", className);
+	errText += format(L"className: {}\n", clsName);
+
+	switch (err)
+	{
+	case 87:
+		if (wc.hInstance == nullptr)
+			errText += L"\nwc.hInstance is NULLPTR\n";
+		break;
+
+	case 1813:
+		if (wc.lpszMenuName)
+			errText += format(L"\nThe menu {}: menu resource not found\n", wc.lpszMenuName);
+		else
+			errText += format(L"\nThe menu is nullptr\n");
+		if (wc.hIcon)
+			errText += format(L"\nThe hIcon is: {}\n", int(wc.hIcon));
+		if (wc.hCursor)
+			errText += format(L"\nThe hCursor is: {}\n", int(wc.hCursor));
+		break;
+
+	default:
+		break;
+	}
 
 	// 不抛出错误，只是弹出问题弹窗
 	MsgBox mb(L"An error found", errText);
 	mb.setIconError();
 	mb.show();
+}
+
+bool orchidWin::WndCls::registerWithCheck()
+{
+	ATOM res = registerRaw();
+	if (res)
+		return true;
+	
+	// 排查问题
+	debugRegisterCheck(get(), clsName);
 
 	return false;
 }
 
-Wnd::Wnd(HINSTANCE hIns)
-	:hIns{ hIns }
+Wnd::Wnd(HINSTANCE hIns, const wstring& clsName)
+	:hIns{ hIns }, clsName{ clsName }
 {
-	setDesired(SIZE{ cwUseDefault,cwUseDefault });
+	initRoute();
+}
 
-	// 初始消息的绑定
-	on(WndMsg::command, &Wnd::onCommand);
-	on(WndMsg::notify, &Wnd::onNotify);
+orchidWin::Wnd::Wnd(HINSTANCE hIns, const wstring& clsName, POINT pos)
+	:hIns{ hIns }, clsName{ clsName }
+{
+	this->pos = pos;
+
+	initRoute();
+}
+
+orchidWin::Wnd::Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos)
+	:hIns{ hIns }, clsName{ clsName }
+{
+	this->pos = POINT(pos.first, pos.second);
+
+	initRoute();
 }
 
 HWND Wnd::create(HWND parent)
@@ -477,6 +528,12 @@ LRESULT orchidWin::Wnd::onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lP
 		return (this->*(find->second))(this, lParam);
 	else
 		return orchidWin::onDefault(hWnd, uMsgg, wParam, lParam);
+}
+
+void orchidWin::Wnd::initRoute()
+{
+	on(WndMsg::command, &Wnd::onCommand);
+	on(WndMsg::notify, &Wnd::onNotify);
 }
 
 Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)

@@ -4,7 +4,7 @@ module;
 export module orchidWin_mutex;
 import std;
 
-import orchidWin_winerror;
+import orchidWin.winerror;
 
 export namespace orchidWin
 {

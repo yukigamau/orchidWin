@@ -5,6 +5,11 @@ export module orchidWin_app;
 import std;
 import orchidWin_hinstance;
 import orchidWin_mutex;
+import orchidWin.winerror;
+import orchidWin.wnd;
+
+using std::shared_ptr, std::vector;
+using orchidWin::Wnd;
 
 export namespace orchidWin
 {
@@ -15,6 +20,7 @@ export namespace orchidWin
 	protected:
 		const HINSTANCE hIns;
 		NamedMutex nm;
+		vector<shared_ptr<Wnd>> wnds;
 
 	public:
 		App();

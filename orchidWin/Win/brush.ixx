@@ -2,7 +2,7 @@ module;
 
 #include <Windows.h>
 
-export module orchidWin_brush;
+export module orchidWin.brush;
 
 import orchidWin_color;
 using orchidWin::Color, orchidWin::SysColor;

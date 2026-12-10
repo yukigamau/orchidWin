@@ -16,14 +16,15 @@ int CALLBACK WinMain(
 {
     orchidWin::openHD();
 
-    checkCommCtrl();
+    //checkCommCtrl();
 
     Example::MyApp myApp;
 
     auto res = myApp.createMutex(L"Local\\IrisWin.Example.SingleInstance");
 
-    checkMutexRes(res);
-    checkHD(nullptr); // 由于没有创建窗口，应当是输出0的
+    //checkMutexRes(res);
+    //checkHD(nullptr); // 由于没有创建窗口，应当是输出0的
 
-    return 0;
+    myApp.create();
+    myApp.run();
 }
