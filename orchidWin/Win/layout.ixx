@@ -256,35 +256,40 @@ void orchidWin::Layout::arrangeTable(RECT content)
 		}
 	}
 
-	// 列按自然宽度比例分摊多余宽度
-	int baseSum = 0;
-	for (int cw : colW)
-		baseSum += cw;
-
-	const int naturalW = baseSum + gap * int(C - 1);
-	const int extra = content.right - content.left - naturalW;
-
-	if (extra > 0 && baseSum > 0)
+	// 行、列均按自然尺寸比例分摊对应方向的多余空间
+	auto distributeExtra = [this](vector<int>& sizes, int available)
 	{
+		int baseSum = 0;
+		for (int size : sizes)
+			baseSum += size;
+
+		const int natural = baseSum + gap * int(sizes.size() - 1);
+		const int extra = available - natural;
+		if (extra <= 0 || baseSum <= 0)
+			return;
+
 		int assigned = 0;
-		for (size_t c = 0; c < C; c++)
+		for (int& size : sizes)
 		{
-			if (colW[c] == 0)
+			if (size == 0)
 				continue;
 
-			const int add = int(extra * colW[c] / baseSum);
-			colW[c] += add;
+			const int add = int(static_cast<long long>(extra) * size / baseSum);
+			size += add;
 			assigned += add;
 		}
 
-		// 余数补到最后一个非空空列
-		for (size_t c = C; c-- > 0;)
-			if (colW[c] > 0)
+		// 余数补到最后一个非空轨道
+		for (size_t i = sizes.size(); i-- > 0;)
+			if (sizes[i] > 0)
 			{
-				colW[c] += extra - assigned;
+				sizes[i] += extra - assigned;
 				break;
 			}
-	}
+	};
+
+	distributeExtra(colW, content.right - content.left);
+	distributeExtra(rowH, content.bottom - content.top);
 
 	// 前缀坐标
 	vector<int> colX(C), rowY(R);

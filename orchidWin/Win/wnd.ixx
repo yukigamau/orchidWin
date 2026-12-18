@@ -169,6 +169,7 @@ export namespace orchidWin
 
 		HWND hWnd = nullptr;
 		int id = 0;
+		bool layoutReady = false; // 子控件完成创建和测量后才处理尺寸变化
 
 	protected:
 		// 消息槽不使用WndMsg，以应对用户自定义的消息
@@ -222,6 +223,9 @@ export namespace orchidWin
 		SIZE sizeHint(SIZE available)const override;
 		RECT arrangeSelf(RECT finalRect)override;
 
+	protected:
+		void arrangeChildren(RECT rc);
+
 	public:
 		/* 消息 */
 		LRESULT route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -235,6 +239,7 @@ export namespace orchidWin
 		// 只有顶层窗口可以用
 		LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) { PostQuitMessage(0); return 0; }
 		LRESULT onNotify(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+		LRESULT onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 		void initRoute();
 		void setDestroyPostQuit() { on(WndMsg::destroy, &Wnd::onDestroy, true); }
@@ -350,6 +355,7 @@ orchidWin::Wnd::Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos)
 
 HWND Wnd::create(HWND parent)
 {
+	layoutReady = false;
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
 	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
 		pos.x, pos.y, desired.cx, desired.cy, parent, menu, hIns, param);
@@ -363,8 +369,9 @@ HWND Wnd::create(HWND parent)
 	if (GetClientRect(hWnd, &rc))
 	{
 		measure({ rc.right,rc.bottom });
-		if (getAutoLayout())
-			arrangeTable(deflate(rc, padding));
+		layoutReady = true;
+		if (!IsIconic(hWnd))
+			arrangeChildren(rc);
 	}
 
 	return hWnd;
@@ -404,6 +411,14 @@ RECT orchidWin::Wnd::arrangeSelf(RECT finalRect)
 		return deflate(rc, padding);
 	else
 		return { 0,0,0,0 };
+}
+
+void orchidWin::Wnd::arrangeChildren(RECT rc)
+{
+	if (autoLayout)
+		arrangeTable(deflate(rc, padding));
+	else
+		arrangeFree();
 }
 
 /* 布局 */
@@ -516,10 +531,26 @@ LRESULT orchidWin::Wnd::onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lP
 		return orchidWin::onDefault(hWnd, uMsgg, wParam, lParam);
 }
 
+LRESULT orchidWin::Wnd::onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	if (!layoutReady || wParam == SIZE_MINIMIZED || items.empty())
+		return 0;
+
+	RECT rc{};
+	if (GetClientRect(hWnd, &rc))
+	{
+		// 复用初次测量的期望尺寸，避免将上一次拉伸结果当作新的自然尺寸
+		arrangeChildren(rc);
+	}
+
+	return 0;
+}
+
 void orchidWin::Wnd::initRoute()
 {
 	on(WndMsg::command, &Wnd::onCommand);
 	on(WndMsg::notify, &Wnd::onNotify);
+	on(WndMsg::size, &Wnd::onSize);
 }
 
 Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
