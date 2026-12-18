@@ -8,6 +8,7 @@ export module orchidWin.wnd;
 import std;
 import orchidWin.brush;
 import orchidWin_clsStyle;
+import orchidWin.cmdShow;
 import orchidWin.cursor;
 import orchidWin_hinstance;
 import orchidWin_icon;
@@ -145,24 +146,6 @@ export namespace orchidWin
 		noActivate			= WS_EX_NOACTIVATE,
 	};
 
-	enum class CmdShow
-	{
-		hide = SW_HIDE,
-		showNormal = SW_SHOWNORMAL,
-		normal = SW_NORMAL,
-		showMin = SW_SHOWMINIMIZED,
-		showMax = SW_SHOWMAXIMIZED,
-		max = SW_MAX,
-		showNoActivate = SW_SHOWNOACTIVATE,
-		show = SW_SHOW,
-		min = SW_MINIMIZE,
-		showMinNoActive = SW_SHOWMINNOACTIVE,
-		showNA = SW_SHOWNA,
-		restore = SW_RESTORE,
-		showDefault = SW_SHOWDEFAULT,
-		forceMin = SW_FORCEMINIMIZE,
-	};
-
 	// 在Win32编程中，Wnd不一定是窗口，也可以是一个控件
 	// 或者说Win32中，所见多为窗口
 	// 默认为一个OVERLAPPEDWINDOW，默认大小、默认位置
@@ -204,14 +187,16 @@ export namespace orchidWin
 
 	public:
 		HWND create(HWND parent)override;
-		bool show(CmdShow cs) const noexcept { return ShowWindow(hWnd, (int)cs); }
+		bool show(CmdShow cs = CmdShow::show) const noexcept { return ShowWindow(hWnd, (int)cs); }
 		bool show(int nCmdShow) const noexcept { return ShowWindow(hWnd, nCmdShow); }
+		bool hide() const noexcept { return ShowWindow(hWnd, SW_HIDE); }
 
 	public:
 		void setExStyle(DWORD exStyle) { this->exStyle = exStyle; }
 		void setclsName(const wstring& clsName) { this->clsName = clsName; }
 		void setWndName(const wstring& wndName) { this->wndName = wndName; }
 		void setStyle(DWORD style) { this->style = style; }
+		void setStyle(WndClsWnd style) { this->style = (DWORD)style; }
 		void setMenu(HMENU menu) { this->menu = menu; }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
 		void setParam(LPVOID param) { this->param = param; }
@@ -370,6 +355,7 @@ HWND Wnd::create(HWND parent)
 		pos.x, pos.y, desired.cx, desired.cy, parent, menu, hIns, param);
 	if (!hWnd)
 		return nullptr;
+	show();
 
 	Layout::create(hWnd);
 

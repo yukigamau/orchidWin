@@ -7,6 +7,7 @@ export import orchidWin_app;
 // Win
 export import orchidWin.brush;
 export import orchidWin_clsStyle;
+export import orchidWin.cmdShow;
 export import orchidWin_color;
 export import orchidWin_commCtrl;
 export import orchidWin.cursor;

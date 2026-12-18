@@ -3,11 +3,15 @@ import std;
 
 export module MyApp;
 
-using std::pair, std::shared_ptr;
+using std::pair, std::shared_ptr, std::vector;
 using std::make_shared;
-using orchidWin::MsgBox, orchidWin::WinError, orchidWin::Wnd, orchidWin::WndCls, orchidWin::WndMsg;
+using orchidWin::Layout;
+using orchidWin::MsgBox, orchidWin::WinError, orchidWin::Wnd, orchidWin::WndCls;
+using orchidWin::WndClsWnd, orchidWin::WndMsg;
 using orchidWin::getHIns;
 using orchidWin::cwUseDefault;
+
+namespace wndClsCtrl = orchidWin::wndClsCtrl;
 
 export namespace Example
 {
@@ -40,6 +44,16 @@ MyApp::MyApp()
 	pHome->setDesired({ cwUseDefault,cwUseDefault });
 	pHome->setDestroyPostQuit();
 	wnds.push_back(pHome);
+
+	// 添加一个按钮
+	shared_ptr<Wnd> pBtn = make_shared<Wnd>(getHIns(), cls.getName(), pair{10,10});
+	pBtn->setclsName(wndClsCtrl::button);
+	pBtn->setStyle((DWORD)WndClsWnd::child);
+	pBtn->setDesired({ 100,100 });
+	pBtn->setMenu((HMENU)1001);
+	vector<shared_ptr<Layout>> btns;
+	btns.push_back(pBtn);
+	pHome->pushBack(btns);
 }
 
 void Example::MyApp::create()

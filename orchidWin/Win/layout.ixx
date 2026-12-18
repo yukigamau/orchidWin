@@ -53,6 +53,7 @@ export namespace orchidWin
 	public:
 		// Layout* vec
 		void pushBack(vector<shared_ptr<Layout>> item) { items.push_back(item); }
+		void pushBack(shared_ptr<Layout> item);
 		void popBack() { items.pop_back(); }
 		auto& operator[](size_t idx) { return items[idx]; }
 		void insert(size_t idx, vector<shared_ptr<Layout>> item) { items.insert(items.begin() + idx, item); }
@@ -106,6 +107,14 @@ export namespace orchidWin
 }
 
 using orchidWin::Layout;
+
+void orchidWin::Layout::pushBack(shared_ptr<Layout> item)
+{
+	if(items.empty())
+		items.push_back(vector<shared_ptr<Layout>>{item});
+	else
+		items.back().push_back(item);
+}
 
 inline void orchidWin::Layout::insert(size_t row, size_t col, shared_ptr<Layout> item)
 {
