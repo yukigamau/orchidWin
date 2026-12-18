@@ -165,7 +165,6 @@ export namespace orchidWin
 		DWORD style = (DWORD)WndClsWnd::overLappedWin;
 		HMENU menu = nullptr;
 		HINSTANCE hIns;
-		LPVOID param = this;
 
 		HWND hWnd = nullptr;
 		int id = 0;
@@ -200,7 +199,6 @@ export namespace orchidWin
 		void setStyle(WndClsWnd style) { this->style = (DWORD)style; }
 		void setMenu(HMENU menu) { this->menu = menu; }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
-		void setParam(LPVOID param) { this->param = param; }
 		void setHWnd(HWND hWnd) { this->hWnd = hWnd; }
 
 		void addExStyle(DWORD add) { exStyle |= add; }
@@ -215,12 +213,11 @@ export namespace orchidWin
 		auto getStyle()const { return style; }
 		auto getMenu()const { return menu; }
 		auto getHIns()const { return hIns; }
-		auto getParam()const { return param; }
+		LPVOID getParam()const { return const_cast<Wnd*>(this); }
 		auto getHWnd()const { return hWnd; }
 
 	public:
 		/* 布局 */
-		SIZE sizeHint(SIZE available)const override;
 		RECT arrangeSelf(RECT finalRect)override;
 
 	protected:
@@ -358,7 +355,7 @@ HWND Wnd::create(HWND parent)
 	layoutReady = false;
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
 	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
-		pos.x, pos.y, desired.cx, desired.cy, parent, menu, hIns, param);
+		pos.x, pos.y, preferredSize.cx, preferredSize.cy, parent, menu, hIns, this);
 	if (!hWnd)
 		return nullptr;
 	show();
@@ -378,24 +375,6 @@ HWND Wnd::create(HWND parent)
 }
 
 #pragma region 布局
-
-SIZE orchidWin::Wnd::sizeHint(SIZE available) const
-{
-	// 已经创建则使用当前窗口尺寸
-	if (hWnd)
-	{
-		RECT rc{};
-		if (GetWindowRect(hWnd, &rc))
-			return { rc.right - rc.left,rc.bottom - rc.top };
-	}
-
-	// 还没创建，用创建前指定的尺寸（cwUseDefault是一个负数，不可用）
-	if (desired.cx > 0 && desired.cy > 0)
-		return desired;
-
-	// 最后兜底
-	return { 0,0 };
-}
 
 RECT orchidWin::Wnd::arrangeSelf(RECT finalRect)
 {
@@ -539,7 +518,8 @@ LRESULT orchidWin::Wnd::onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	RECT rc{};
 	if (GetClientRect(hWnd, &rc))
 	{
-		// 复用初次测量的期望尺寸，避免将上一次拉伸结果当作新的自然尺寸
+		// 自然尺寸与实际尺寸已分离，可以按新的客户区尺寸重新测量
+		measure({ rc.right,rc.bottom });
 		arrangeChildren(rc);
 	}
 

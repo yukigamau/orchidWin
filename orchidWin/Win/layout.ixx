@@ -38,7 +38,8 @@ export namespace orchidWin
 		vector<vector<shared_ptr<Layout>>> items;
 		Thick margin;	// 外边距
 		Thick padding;	// 内边距
-		RECT frame{};	// 最终内容框
+		RECT frame{};	// arrange 的最终矩形
+		SIZE preferredSize{};	// 用户指定的期望尺寸
 		SIZE desired{};	// measure 的结果
 		int gap = 0;
 
@@ -73,7 +74,9 @@ export namespace orchidWin
 		void setMargin(const Thick& margin)noexcept { this->margin = margin; }
 		void setPadding(const Thick& padding)noexcept { this->padding = padding; }
 		void setFrame(const RECT& frame)noexcept { this->frame = frame; }
-		void setDesired(const SIZE& size)noexcept { this->desired = size; }
+		void setPreferredSize(const SIZE& size)noexcept { this->preferredSize = size; }
+		// 兼容旧接口，实际设置的是用户期望尺寸
+		void setDesired(const SIZE& size)noexcept { setPreferredSize(size); }
 		void setAutoLayout(bool style)noexcept { this->autoLayout = style; }
 		void setGap(int gap)noexcept { this->gap = gap; }
 		void setPos(POINT pos)noexcept { this->pos = pos; }
@@ -84,6 +87,7 @@ export namespace orchidWin
 		Thick getMargin()const { return margin; }
 		Thick getPadding()const { return padding; }
 		RECT getFrame()const { return frame; }
+		SIZE getPreferredSize()const { return preferredSize; }
 		SIZE getDesired()const { return desired; }
 		bool getAutoLayout()const { return autoLayout; }
 		int getGap()const { return gap; }
@@ -92,7 +96,8 @@ export namespace orchidWin
 		int getY()const { return pos.y; }
 
 	public:
-		virtual SIZE sizeHint(SIZE available)const { return { 0,0 }; }
+		// 内容的自然尺寸，不包含 padding；派生控件可按内容重写
+		virtual SIZE sizeHint(SIZE available)const;
 		SIZE measureFree(SIZE available);
 		SIZE measureTable(SIZE available);
 		virtual SIZE measure(SIZE available);
@@ -188,12 +193,23 @@ SIZE orchidWin::Layout::measureTable(SIZE available)
 	return { w,h };
 }
 
+SIZE orchidWin::Layout::sizeHint(SIZE available) const
+{
+	// preferredSize 表示包括 padding 在内的期望尺寸；
+	// CW_USEDEFAULT 等非正尺寸不参与自然尺寸计算。
+	return
+	{
+		preferredSize.cx > 0 ? max(0L, preferredSize.cx - padding.left - padding.right) : 0L,
+		preferredSize.cy > 0 ? max(0L, preferredSize.cy - padding.top - padding.bottom) : 0L
+	};
+}
+
 SIZE orchidWin::Layout::measure(SIZE available)
 {
 	const SIZE inner
 	{
-		int(available.cx) - padding.left - padding.right,
-		int(available.cy) - padding.top - padding.bottom
+		max(0L, available.cx - padding.left - padding.right),
+		max(0L, available.cy - padding.top - padding.bottom)
 	};
 
 	SIZE content;
@@ -206,8 +222,8 @@ SIZE orchidWin::Layout::measure(SIZE available)
 
 	desired =
 	{
-		content.cx + padding.left + padding.right,
-		content.cy + padding.top + padding.bottom
+		max(max(0L, preferredSize.cx), content.cx + padding.left + padding.right),
+		max(max(0L, preferredSize.cy), content.cy + padding.top + padding.bottom)
 	};
 
 	return desired;

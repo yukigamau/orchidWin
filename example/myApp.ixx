@@ -41,7 +41,7 @@ MyApp::MyApp()
 	}
 
 	shared_ptr<Wnd> pHome = make_shared<Wnd>(getHIns(), cls.getName(), pair{cwUseDefault,cwUseDefault});
-	pHome->setDesired({ cwUseDefault,cwUseDefault });
+	pHome->setPreferredSize({ cwUseDefault,cwUseDefault });
 	pHome->setDestroyPostQuit();
 	wnds.push_back(pHome);
 
@@ -49,7 +49,7 @@ MyApp::MyApp()
 	shared_ptr<Wnd> pBtn = make_shared<Wnd>(getHIns(), cls.getName(), pair{10,10});
 	pBtn->setclsName(wndClsCtrl::button);
 	pBtn->setStyle((DWORD)WndClsWnd::child);
-	pBtn->setDesired({ 100,100 });
+	pBtn->setPreferredSize({ 100,100 });
 	pBtn->setMenu((HMENU)1001);
 	vector<shared_ptr<Layout>> btns;
 	btns.push_back(pBtn);
