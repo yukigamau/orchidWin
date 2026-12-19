@@ -27,6 +27,7 @@ using orchidWin::getHIns, orchidWin::makeCmdWithCode;
 export namespace orchidWin
 {
 	LRESULT proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	// 窗口类
 	class WndCls
@@ -180,6 +181,11 @@ export namespace orchidWin
 		unordered_map<CmdWithCode, HandlerNotify> notifySlots;
 
 	public:
+		/* 子类化处理 */
+		bool setSubclass();
+		WNDPROC oldProc = nullptr; // 为空说明没有设置子类化
+
+	public:
 		Wnd(HINSTANCE hIns, const wstring& clsName);
 		Wnd(HINSTANCE hIns, const wstring& clsName, POINT pos);
 		Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos);
@@ -326,6 +332,17 @@ bool orchidWin::WndCls::registerWithCheck()
 	debugRegisterCheck(get(), clsName);
 
 	return false;
+}
+
+bool orchidWin::Wnd::setSubclass()
+{
+	if (oldProc)
+		return false;
+	else
+	{
+		oldProc = (WNDPROC)SetWindowLongPtrW(hWnd, GWLP_WNDPROC, (LPARAM)subClassProc);
+		return true;
+	}
 }
 
 Wnd::Wnd(HINSTANCE hIns, const wstring& clsName)
@@ -565,4 +582,13 @@ LRESULT orchidWin::proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		return self->route(hWnd, uMsg, wParam, lParam);
 	else
 		return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+}
+
+LRESULT orchidWin::subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	Wnd* self = getSelf(hWnd, uMsg, lParam);
+	if (self)
+		return self->route(hWnd, uMsg, wParam, lParam);	// 如果需要subclass，说明其已经有自己的消息处理函数，一般不用route
+	else
+		return self->oldProc(hWnd, uMsg, wParam, lParam); // 使用其原来注册的Proc
 }
