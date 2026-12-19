@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 #include <CommCtrl.h>
+#pragma comment(lib, "Comctl32.lib")
 
 export module orchidWin.wnd;
 
@@ -26,8 +27,8 @@ using orchidWin::getHIns, orchidWin::makeCmdWithCode;
 
 export namespace orchidWin
 {
-	LRESULT proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-	LRESULT subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT CALLBACK proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT CALLBACK subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR data);
 
 	// 窗口类
 	class WndCls
@@ -181,15 +182,22 @@ export namespace orchidWin
 		unordered_map<CmdWithCode, HandlerNotify> notifySlots;
 
 	public:
-		/* 子类化处理 */
+		// 创建前只登记请求，创建后立即安装；重复请求返回 false。
 		bool setSubclass();
-		WNDPROC oldProc = nullptr; // 为空说明没有设置子类化
+
+	protected:
+		WNDPROC oldProc = nullptr; // 安装前的快照，仅供查看，转发由 DefSubclassProc 负责
+
+	private:
+		enum class SubclassState { none, pending, active };
+		SubclassState subclassState = SubclassState::none;
+		bool installSubclass();
 
 	public:
 		Wnd(HINSTANCE hIns, const wstring& clsName);
 		Wnd(HINSTANCE hIns, const wstring& clsName, POINT pos);
 		Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos);
-		virtual ~Wnd() = default;
+		virtual ~Wnd();
 
 	public:
 		HWND create(HWND parent)override;
@@ -205,7 +213,12 @@ export namespace orchidWin
 		void setStyle(WndClsWnd style) { this->style = (DWORD)style; }
 		void setMenu(HMENU menu) { this->menu = menu; }
 		void setHIns(HINSTANCE hIns) { this->hIns = hIns; }
-		void setHWnd(HWND hWnd) { this->hWnd = hWnd; }
+		void setHWnd(HWND hWnd)
+		{
+			// 已安装的回调仍绑定原窗口，不允许直接替换句柄。
+			if (subclassState != SubclassState::active)
+				this->hWnd = hWnd;
+		}
 
 		void addExStyle(DWORD add) { exStyle |= add; }
 		void addStyle(DWORD add) { style |= add; }
@@ -231,6 +244,7 @@ export namespace orchidWin
 
 	public:
 		/* 消息 */
+		LRESULT onDefault(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		LRESULT route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		bool on(UINT uMsg, Handler handler, bool force = false);
 		bool on(WndMsg wm, Handler handler, bool force = false);
@@ -337,13 +351,43 @@ bool orchidWin::WndCls::registerWithCheck()
 
 bool orchidWin::Wnd::setSubclass()
 {
-	if (oldProc)
+	if (subclassState != SubclassState::none)
 		return false;
-	else
+
+	if (!hWnd)
 	{
-		oldProc = (WNDPROC)SetWindowLongPtrW(hWnd, GWLP_WNDPROC, (LPARAM)subClassProc);
+		subclassState = SubclassState::pending;
 		return true;
 	}
+
+	return installSubclass();
+}
+
+bool orchidWin::Wnd::installSubclass()
+{
+	if (!hWnd || GetWindowThreadProcessId(hWnd, nullptr) != GetCurrentThreadId())
+		return false;
+
+	auto previous = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(hWnd, GWLP_WNDPROC));
+	// 自有窗口已通过 proc 路由，不能再进入同一套路由。
+	if (!previous || previous == proc ||
+		reinterpret_cast<WNDPROC>(GetClassLongPtrW(hWnd, GCLP_WNDPROC)) == proc)
+		return false;
+
+	if (!SetWindowSubclass(hWnd, subClassProc, reinterpret_cast<UINT_PTR>(this),
+		reinterpret_cast<DWORD_PTR>(this)))
+		return false;
+
+	oldProc = previous;
+	subclassState = SubclassState::active;
+	return true;
+}
+
+Wnd::~Wnd()
+{
+	// 对象先于原生控件释放时，不能留下指向 this 的回调。须在窗口线程析构。
+	if (subclassState == SubclassState::active)
+		RemoveWindowSubclass(hWnd, subClassProc, reinterpret_cast<UINT_PTR>(this));
 }
 
 Wnd::Wnd(HINSTANCE hIns, const wstring& clsName)
@@ -370,12 +414,23 @@ orchidWin::Wnd::Wnd(HINSTANCE hIns, const wstring& clsName, pair<int, int> pos)
 
 HWND Wnd::create(HWND parent)
 {
+	// 已经创建完毕了，否则不会有hWnd
+	if (hWnd)
+		return nullptr;
 	layoutReady = false;
 	// hWnd将在消息 WM_NCCREATE 时得到，在CreateWindowEx这里得到hWnd太晚了，很多消息已经处理完毕
 	hWnd = CreateWindowEx(exStyle, clsName.c_str(), wndName.c_str(), style,
 		pos.x, pos.y, preferredSize.cx, preferredSize.cy, parent, menu, hIns, this);
 	if (!hWnd)
 		return nullptr;
+	if (subclassState == SubclassState::pending && !installSubclass())
+	{
+		// 创建窗口成功，但是子类化安装失败，恢复到创建之前的状态
+		if (DestroyWindow(hWnd))
+			hWnd = nullptr;
+		return nullptr;
+	}
+
 	show();
 
 	Layout::create(hWnd);
@@ -421,17 +476,32 @@ void orchidWin::Wnd::arrangeChildren(RECT rc)
 /* 布局 */
 #pragma endregion
 
+LRESULT Wnd::onDefault(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	if (subclassState == SubclassState::active)
+		return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+	return DefWindowProc(hWnd, uMsg, wParam, lParam);
+}
+
 LRESULT Wnd::route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	// 对非客户区的销毁作特别处理
+	if (uMsg == WM_NCDESTROY)
+		return onNcDestroy(hWnd, uMsg, wParam, lParam);
+
 	auto find = slots.find(uMsg);
 	if (find != slots.end())
 		return (this->*(find->second))(hWnd, uMsg, wParam, lParam);
 	else
-		return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+		return onDefault(hWnd, uMsg, wParam, lParam);
 }
 
 bool orchidWin::Wnd::on(UINT uMsg, Handler handler, bool force)
 {
+	// 非客户区处理覆盖是无效的，在route中将不经过消息槽
+	if (uMsg == WM_NCDESTROY)
+		return false;
+
 	auto result = slots.try_emplace(uMsg, handler);
 	auto it = result.first;
 	bool inserted = result.second;
@@ -503,28 +573,32 @@ LRESULT orchidWin::Wnd::onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 		auto find = commandSlots.find(makeCmdWithCode(id, code));
 		if (find != commandSlots.end())
 			return (this->*(find->second))(this);
-		else
-			return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
 	}
 	else // 菜单
 	{
-		// TODO: 菜单
+		// TODO：菜单
 	}
+
+	return onDefault(hWnd, uMsg, wParam, lParam);
 }
 
 LRESULT orchidWin::Wnd::onNcDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	// 解除 HWND 对 Wnd 的引用
-	SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
+	const bool subclassed = subclassState == SubclassState::active;
+	if (subclassed)
+		RemoveWindowSubclass(hWnd, subClassProc, reinterpret_cast<UINT_PTR>(this));
+	else
+		SetWindowLongPtrW(hWnd, GWLP_USERDATA, 0);
 
-	// 解释 Wnd 对 HWND 的引用
 	this->hWnd = nullptr;
-
-	// 窗口不再布局
 	layoutReady = false;
+	oldProc = nullptr;
+	subclassState = SubclassState::none;
 
-	// 使用默认销毁处理
-	return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+	// 清理后仍须沿原来的消息链转发，转发后不再访问 this。
+	if (subclassed)
+		return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+	return DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
 LRESULT orchidWin::Wnd::onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lParam)
@@ -539,13 +613,13 @@ LRESULT orchidWin::Wnd::onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lP
 	if (find != notifySlots.end())
 		return (this->*(find->second))(this, lParam);
 	else
-		return orchidWin::onDefault(hWnd, uMsgg, wParam, lParam);
+		return onDefault(hWnd, uMsgg, wParam, lParam);
 }
 
 LRESULT orchidWin::Wnd::onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (!layoutReady || wParam == SIZE_MINIMIZED || items.empty())
-		return 0;
+		return onDefault(hWnd, uMsg, wParam, lParam);
 
 	RECT rc{};
 	if (GetClientRect(hWnd, &rc))
@@ -555,13 +629,13 @@ LRESULT orchidWin::Wnd::onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 		arrangeChildren(rc);
 	}
 
-	return 0;
+	return onDefault(hWnd, uMsg, wParam, lParam);
 }
 
 void orchidWin::Wnd::initRoute()
 {
+	// onNcDestroy无须 on，在route中将直接调用相关的函数
 	on(WndMsg::command, &Wnd::onCommand);
-	on(WndMsg::ncDestroy, &Wnd::onNcDestroy);
 	on(WndMsg::notify, &Wnd::onNotify);
 	on(WndMsg::size, &Wnd::onSize);
 }
@@ -590,21 +664,20 @@ Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
 	return self;
 }
 
-LRESULT orchidWin::proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK orchidWin::proc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	Wnd* self = getSelf(hWnd, uMsg, lParam);
-	
 	if (self)
 		return self->route(hWnd, uMsg, wParam, lParam);
 	else
-		return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+		return DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
-LRESULT orchidWin::subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK orchidWin::subClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
+	UINT_PTR id, DWORD_PTR data)
 {
-	Wnd* self = getSelf(hWnd, uMsg, lParam);
-	if (self)
-		return self->route(hWnd, uMsg, wParam, lParam);	// 如果需要subclass，说明其已经有自己的消息处理函数，一般不用route
-	else
-		return self->oldProc(hWnd, uMsg, wParam, lParam); // 使用其原来注册的Proc
+	auto* self = reinterpret_cast<Wnd*>(data);
+	if (self && self->getHWnd() == hWnd)
+		return self->route(hWnd, uMsg, wParam, lParam);
+	return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }

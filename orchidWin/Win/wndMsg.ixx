@@ -339,11 +339,6 @@ export namespace orchidWin
 		user = WM_USER,
 	};
 
-	LRESULT onDefault(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-	{
-		return DefWindowProc(hWnd, uMsg, wParam, lParam);
-	}
-
 	namespace command
 	{
 		enum class Button
