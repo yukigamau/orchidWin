@@ -1,5 +1,7 @@
+.idea/
 .vs/
 out/*
+cmake-build-debug/
 
 *.idb
 *.pdb

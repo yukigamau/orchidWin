@@ -25,6 +25,7 @@ using orchidWin::ClsStyle, orchidWin::CmdWithCode;
 using orchidWin::Cursor, orchidWin::Font, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
 using orchidWin::getHIns, orchidWin::makeCmdWithCode;
+using orchidWin::command::Button;
 
 export namespace orchidWin
 {
@@ -255,7 +256,7 @@ export namespace orchidWin
 		bool on(UINT uMsg, Handler handler, bool force = false);
 		bool on(WndMsg wm, Handler handler, bool force = false);
 		bool on(int id, int code, HandlerCommand handler, bool force = false);
-		bool on(int id, command::Button code, HandlerCommand handler, bool force = false);
+		bool on(int id, Button code, HandlerCommand handler, bool force = false);
 		bool on(int id, UINT code, HandlerNotify handler, bool force = false);
 
 		LRESULT onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);

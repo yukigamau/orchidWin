@@ -55,9 +55,9 @@ class CounterWindow : public Wnd
 		return 0;
 	}
 
-	LRESULT CALLBACK onDecrease(Wnd*) { return update(count - 1); }
-	LRESULT CALLBACK onReset(Wnd*) { return update(0); }
-	LRESULT CALLBACK onIncrease(Wnd*) { return update(count + 1); }
+	LRESULT onDecrease(Wnd*) { return update(count - 1); }
+	LRESULT onReset(Wnd*) { return update(0); }
+	LRESULT onIncrease(Wnd*) { return update(count + 1); }
 
 public:
 	CounterWindow(HINSTANCE instance, const std::wstring& name);
@@ -154,7 +154,10 @@ CounterWindow::CounterWindow(HINSTANCE instance, const std::wstring& name)
 
 	// 按钮把 BN_CLICKED 发给父窗口。转换后的成员指针仅绑定到本类实例。
 	using orchidWin::command::Button;
-	on(int(decrease), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onDecrease));
-	on(int(reset), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onReset));
-	on(int(increase), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onIncrease));
+	Wnd::HandlerCommand hcOnDecrease = static_cast<Wnd::HandlerCommand>(&CounterWindow::onDecrease);
+	Wnd::HandlerCommand hcOnReset = static_cast<Wnd::HandlerCommand>(&CounterWindow::onReset);
+	Wnd::HandlerCommand hcOnIncrease = static_cast<Wnd::HandlerCommand>(&CounterWindow::onIncrease);
+	on(int(decrease), Button::clicked, hcOnDecrease);
+	on(int(reset), Button::clicked, hcOnReset);
+	on(int(increase), Button::clicked, hcOnIncrease);
 }

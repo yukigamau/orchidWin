@@ -16,5 +16,8 @@ target_sources (orchidWin
 			"App.ixx"
  "Win/wndProc.ixx" "Win/wndMsg.ixx" "Win/font.ixx" "Win/layout.ixx" "Win/cmdShow.ixx")
 
-target_compile_definitions (orchidWin PRIVATE UNICODE _UNICODE)
+target_compile_definitions (orchidWin
+    PUBLIC WINVER=0x0A00 _WIN32_WINNT=0x0A00
+    PRIVATE UNICODE _UNICODE
+)
 target_compile_features (orchidWin PRIVATE cxx_std_23)
