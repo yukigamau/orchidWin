@@ -11,6 +11,7 @@ import orchidWin.brush;
 import orchidWin_clsStyle;
 import orchidWin.cmdShow;
 import orchidWin.cursor;
+import orchidWin.font;
 import orchidWin_hinstance;
 import orchidWin_icon;
 import orchidWin.layout;
@@ -21,7 +22,7 @@ import orchidWin.wndProc;
 using std::pair, std::unique_ptr, std::unordered_map, std::vector, std::wstring;
 using std::format, std::invoke;
 using orchidWin::ClsStyle, orchidWin::CmdWithCode;
-using orchidWin::Cursor, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
+using orchidWin::Cursor, orchidWin::Font, orchidWin::Layout, orchidWin::MsgBox, orchidWin::StockBrush;
 using orchidWin::WndMsg, orchidWin::WndProc;
 using orchidWin::getHIns, orchidWin::makeCmdWithCode;
 
@@ -235,12 +236,17 @@ export namespace orchidWin
 		LPVOID getParam()const { return const_cast<Wnd*>(this); }
 		HWND getHWnd()const { return hWnd; }
 
+#pragma region 布局
 	public:
 		/* 布局 */
 		RECT arrangeSelf(RECT finalRect)override;
 
 	protected:
 		void arrangeChildren(RECT rc);
+
+		// end布局
+#pragma endregion
+
 
 	public:
 		/* 消息 */
@@ -261,6 +267,9 @@ export namespace orchidWin
 
 		void initRoute();
 		void setDestroyPostQuit() { on(WndMsg::destroy, &Wnd::onDestroy, true); }
+
+		/* 消息发送 */
+		void setFont(Font font, bool redraw = true) const;
 	};
 }
 
@@ -638,6 +647,11 @@ void orchidWin::Wnd::initRoute()
 	on(WndMsg::command, &Wnd::onCommand);
 	on(WndMsg::notify, &Wnd::onNotify);
 	on(WndMsg::size, &Wnd::onSize);
+}
+
+void orchidWin::Wnd::setFont(Font font, bool redraw) const
+{
+	SendMessageW(hWnd, WM_SETFONT, reinterpret_cast<WPARAM>(font.get()), MAKELPARAM(redraw, 0));
 }
 
 Wnd* getSelf(HWND hWnd, UINT uMsg, LPARAM lParam)
