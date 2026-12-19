@@ -2,7 +2,7 @@
 
 #include <Windows.h>
 
-export module orchidWin_hd;
+export module orchidWin.hd;
 
 export namespace orchidWin
 {

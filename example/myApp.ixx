@@ -24,7 +24,7 @@ namespace
 {
 	class CounterWindow final : public Wnd
 	{
-		enum ControlId { display = 1000, decrease, reset, increase };
+		enum ControlId: int { display = 1000, decrease, reset, increase };
 
 		int count = 0;
 		shared_ptr<Wnd> result;
@@ -79,9 +79,9 @@ namespace
 
 			// 按钮把 BN_CLICKED 发给父窗口。转换后的成员指针仅绑定到本类实例。
 			using orchidWin::command::Button;
-			on(decrease, Button::clicked, static_cast<HandlerCommand>(&CounterWindow::onDecrease));
-			on(reset, Button::clicked, static_cast<HandlerCommand>(&CounterWindow::onReset));
-			on(increase, Button::clicked, static_cast<HandlerCommand>(&CounterWindow::onIncrease));
+			on(int(decrease), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onDecrease));
+			on(int(reset), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onReset));
+			on(int(increase), Button::clicked, static_cast<Wnd::HandlerCommand>(&CounterWindow::onIncrease));
 		}
 
 		bool controlsReady() const

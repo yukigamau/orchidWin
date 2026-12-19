@@ -233,7 +233,7 @@ export namespace orchidWin
 		auto getMenu()const { return menu; }
 		auto getHIns()const { return hIns; }
 		LPVOID getParam()const { return const_cast<Wnd*>(this); }
-		auto getHWnd()const { return hWnd; }
+		HWND getHWnd()const { return hWnd; }
 
 	public:
 		/* 布局 */

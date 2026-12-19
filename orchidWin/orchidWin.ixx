@@ -13,7 +13,7 @@ export import orchidWin_commCtrl;
 export import orchidWin.cursor;
 export import orchidWin_dialogBoxCommand;
 export import orchidWin.font;
-export import orchidWin_hd;
+export import orchidWin.hd;
 export import orchidWin_hinstance;
 export import orchidWin_icon;
 export import orchidWin.layout;
