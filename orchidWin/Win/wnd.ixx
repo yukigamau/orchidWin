@@ -241,6 +241,7 @@ export namespace orchidWin
 		LRESULT onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		// 只有顶层窗口可以用
 		LRESULT onDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) { PostQuitMessage(0); return 0; }
+		LRESULT onNcDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		LRESULT onNotify(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 		LRESULT onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
@@ -420,7 +421,6 @@ void orchidWin::Wnd::arrangeChildren(RECT rc)
 /* 布局 */
 #pragma endregion
 
-
 LRESULT Wnd::route(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	auto find = slots.find(uMsg);
@@ -512,6 +512,21 @@ LRESULT orchidWin::Wnd::onCommand(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 	}
 }
 
+LRESULT orchidWin::Wnd::onNcDestroy(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	// 解除 HWND 对 Wnd 的引用
+	SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
+
+	// 解释 Wnd 对 HWND 的引用
+	this->hWnd = nullptr;
+
+	// 窗口不再布局
+	layoutReady = false;
+
+	// 使用默认销毁处理
+	return orchidWin::onDefault(hWnd, uMsg, wParam, lParam);
+}
+
 LRESULT orchidWin::Wnd::onNotify(HWND hWnd, UINT uMsgg, WPARAM wParam, LPARAM lParam)
 {
 	LPNMHDR pnmh = (LPNMHDR)lParam;
@@ -546,6 +561,7 @@ LRESULT orchidWin::Wnd::onSize(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 void orchidWin::Wnd::initRoute()
 {
 	on(WndMsg::command, &Wnd::onCommand);
+	on(WndMsg::ncDestroy, &Wnd::onNcDestroy);
 	on(WndMsg::notify, &Wnd::onNotify);
 	on(WndMsg::size, &Wnd::onSize);
 }
